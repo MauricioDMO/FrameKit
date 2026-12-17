@@ -93,11 +93,11 @@ Do not edit generated output.
 
 **Symptom:** The endpoint reports invalid render configuration or temporary capacity exhaustion.
 
-**Probable cause:** `PORT`, `FRAMEKIT_MAX_CONCURRENT_RENDERS`, `FRAMEKIT_RENDER_TIMEOUT_MS`, or the image-host allowlist is invalid, or all configured render slots are busy.
+**Probable cause:** `PORT`, `FRAMEKIT_MAX_CONCURRENT_RENDERS`, `FRAMEKIT_MAX_QUEUED_RENDERS`, `FRAMEKIT_BROWSER_IDLE_TIMEOUT_MS`, `FRAMEKIT_RENDER_TIMEOUT_MS`, or the image-host allowlist is invalid, or all configured render slots are busy and the wait queue is full.
 
-**Check:** Use these ranges: `PORT` 1–65535, maximum concurrent renders 1–32, timeout 1–120000 ms, and valid hostnames only. Distinguish a configuration error from a capacity response.
+**Check:** Use these ranges: `PORT` 1–65535, maximum concurrent renders 1–32, queued renders 0–128, browser idle timeout 1000–86400000 ms, timeout 1–120000 ms, and valid hostnames only. Distinguish a configuration error from a capacity response.
 
-**Fix:** Correct invalid environment values. For capacity exhaustion, reduce caller concurrency or retry with the response's bounded retry guidance.
+**Fix:** Correct invalid environment values. For capacity exhaustion, reduce caller concurrency, raise `FRAMEKIT_MAX_QUEUED_RENDERS`, or retry with the response's bounded retry guidance. Queued renders still count toward `FRAMEKIT_RENDER_TIMEOUT_MS`, so a long queue can turn into `504 render_timeout`.
 
 ## `504 render_timeout` or `500 render_failed`
 

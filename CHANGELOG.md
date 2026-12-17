@@ -4,21 +4,42 @@
 
 ### Changed
 
-- Large image exports render 2.5–4× faster and Chromium's peak memory drops by
-  about 40%: tiles are captured with fast lossless PNG encoding in strips of at
-  most 4 megapixels and joined once. Canvases between 4 and 16 megapixels are
-  now captured in tiles, so `vh`/`vw` units in those templates resolve against
-  the tile viewport, as they already did above 16 megapixels.
-- `framekit start` and the generated Dockerfile tune glibc's allocator
-  (`MALLOC_ARENA_MAX`, `MALLOC_MMAP_THRESHOLD_`, `MALLOC_TRIM_THRESHOLD_`) so
-  large render buffers return to the operating system: the server's idle
-  memory after extreme renders drops from about 1.5 GB to 650 MB with no
-  latency change. Values already set in the environment take precedence.
-- The render browser now closes after 60 seconds without image renders,
-  releasing its memory; the next render relaunches it automatically.
+- Large image exports render 2–4× faster and Chromium's peak memory drops by
+  about half: tiles are captured with fast lossless PNG encoding in strips of
+  at most 4 megapixels and joined once (an 8192×8192 poster: ~22 s → ~9 s;
+  Chromium peak with a banner and a poster in parallel: ~1.2 GB → ~0.6 GB).
+  Canvases between 4 and 16 megapixels are now captured in tiles, so `vh`/`vw`
+  units in those templates resolve against the tile viewport, as they already
+  did above 16 megapixels.
+- Uploaded and remote image inputs stay in server memory as bytes and are
+  served to the render browser directly instead of travelling through the
+  render page as base64 data URLs (previously twice). With a 5 MB photo the
+  server's peak memory per render drops from ~330 MB to ~200 MB, with identical
+  pixels. `prepareRenderInputs` keeps returning data URLs unless it receives the
+  new `inputImages` map.
+- Renders beyond `FRAMEKIT_MAX_CONCURRENT_RENDERS` now wait in a first-in,
+  first-out queue instead of failing immediately. `FRAMEKIT_MAX_QUEUED_RENDERS`
+  (default `8`, `0` restores immediate rejection) bounds the queue; a full queue
+  still returns `503 render_capacity_exhausted`, and queued time counts toward
+  `FRAMEKIT_RENDER_TIMEOUT_MS`.
+- The render browser closes after 60 seconds without image renders, releasing
+  its memory, and the server then runs a garbage collection; the next render
+  relaunches the browser automatically. `FRAMEKIT_BROWSER_IDLE_TIMEOUT_MS`
+  configures the delay.
+- `framekit start`, `framekit dev`, and the generated Dockerfile tune glibc's
+  allocator (`MALLOC_ARENA_MAX`, `MALLOC_MMAP_THRESHOLD_`,
+  `MALLOC_TRIM_THRESHOLD_`) so large render buffers return to the operating
+  system. Values already set in the environment take precedence. Together with
+  the idle browser close, the server's idle memory after extreme renders drops
+  from about 600 MB to about 130 MB, and Chromium's ~160 MB is released.
+- Image render responses include a `Server-Timing` header with the duration of
+  each render phase (`queue`, `browser`, `load`, `ready`, `settle`, `capture`,
+  `encode`).
 - Image rendering no longer keeps sharp's operation cache in memory, and
   Chromium no longer relies on `/dev/shm`, avoiding crashes in containers with
   a small shared-memory segment.
+- The generated `.env.example` sets `FRAMEKIT_RENDER_TIMEOUT_MS=60000`, matching
+  the default required by tiled captures, and lists the new render variables.
 
 ## 1.0.1
 

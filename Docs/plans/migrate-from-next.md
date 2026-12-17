@@ -118,6 +118,55 @@ Experimentos sobre la rama (reposo final del servidor):
    devolvería el reposo a ~120 MB tras cualquier carga, sin tocar Next ni la API
    pública. La migración de Next queda en pausa hasta medir ese cambio.
 
+#### Corrección de mediciones y nuevos resultados (2026-12-17, tarde)
+
+**Las cifras absolutas de las tablas y conclusiones anteriores están duplicadas.**
+`sampleTree` en `tooling/bench/render-memory.mjs` apilaba los hijos de la raíz y
+otra vez la raíz, así que cada proceso (servidor y Chromium) se sumaba dos
+veces. Las proporciones entre variantes siguen siendo válidas; los MB absolutos
+hay que dividirlos entre dos. Ya está corregido.
+
+Benchmark corregido, PSS real en MB (v1.0.1 → HEAD con franjas + glibc → rama
+actual con imágenes en memoria, cola y GC en reposo):
+
+| Escenario | v1.0.1 | HEAD | Rama |
+|---|---|---|---|
+| Reposo tras arrancar (servidor) | 62 | 61 | 60 |
+| Pico servidor, efectos + foto 5 MB | 327 | 329 | **196** |
+| Pico Chromium, efectos + foto 5 MB | 495 | 495 | **434** |
+| Pico Chromium, banner + póster en paralelo | 1219 | 656 | 615 |
+| Póster 8192×8192, p50 | ~22 000 ms | ~12 700 ms | ~9 300 ms |
+| Ráfaga de 6 (límite 2) | 2×200, 4×503 | 2×200, 4×503 | **6×200** (cola) |
+| Reposo 70 s tras extremos: servidor | ~600 | 230 | **133** |
+| Reposo 70 s tras extremos: Chromium | 163 | 0 | 0 |
+
+Desglose del servidor en reposo (preload con `process.memoryUsage()`): ~90 MB de
+heap de V8 (old 42, new 16, large objects 20), ~50 MB del binario de Node
+compartido y casi nada en ArrayBuffers tras una GC mayor. Sin esa GC, V8 podía
+retener ~50 MB de buffers de render y el reposo variaba entre ~130 y ~225 MB;
+por eso la rama fuerza una GC al cerrar Chromium. `--max-semi-space-size` no
+aporta: V8 ya reduce el *new space* a 16 MB en reposo.
+
+**Conclusión sobre Next:** el servidor en reposo ocupa ~130 MB en total y Next es
+solo una parte. La migración a Hono no se justifica por memoria.
+
+**Fase 1, con datos de `Server-Timing`** (mediana por fase, rama actual):
+
+| Escenario | browser | load | ready | settle | capture | encode |
+|---|---|---|---|---|---|---|
+| OG 1200×630 | 38 | 173 | 132 | 68 | 250 | — |
+| Instagram 1440×1440 | 38 | 206 | 111 | 69 | 649 | — |
+| Efectos + foto | 42 | 202 | 101 | 3484 | 1238 | — |
+| Póster 8192×8192 | 25 | 118 | 68 | 53 | 5682 | 3174 |
+
+`load` + `ready` (descarga de la página, JS, hidratación y carga de la
+plantilla) suman ~300 ms: ~45 % de un OG y ~30 % de un Instagram, pero menos
+del 5 % de los casos extremos, dominados por el layout de efectos (`settle`) y
+la captura. La fase 1 vale la pena para el rendimiento de los formatos normales,
+no para la memoria. Requiere comprobar antes que ninguna plantilla dependa de
+efectos del cliente (`useEffect`, medición de layout), porque
+`renderToStaticMarkup` no los ejecuta.
+
 ### Fase 1 — Render sin navegación (1.x, no breaking)
 
 - Nuevo `renderTemplateHtml(payload, entry)` en `packages/framekit/src/server/`

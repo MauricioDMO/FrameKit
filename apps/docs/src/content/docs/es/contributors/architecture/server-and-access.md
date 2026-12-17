@@ -94,7 +94,8 @@ la entrada correspondiente del registro, prepara los datos de campos y las
 entradas de imagen, resuelve los datos canónicos de la plantilla y llama a
 `renderTemplateImage`.
 
-`renderTemplateImage` reserva una capacidad de renderizado acotada, crea un trabajo
+`renderTemplateImage` reserva una capacidad de renderizado acotada (esperando en
+una cola FIFO acotada si todos los slots están ocupados), crea un trabajo
 de renderizado en memoria con un identificador y un token de corta duración, abre
 un contexto de Chromium sin interfaz con las dimensiones de la plantilla y navega
 únicamente a la ruta de renderizado privada. La ruta acepta el token del trabajo en
@@ -102,6 +103,14 @@ un contexto de Chromium sin interfaz con las dimensiones de la plantilla y naveg
 generado. Chromium espera el marcador de preparación y la decodificación de la
 imagen antes de capturar un único PNG raíz. Después se limpian el trabajo, la
 página, el contexto y la concesión de capacidad.
+
+Las imágenes subidas y remotas se guardan como bytes en un mapa por solicitud y el
+payload las referencia con rutas `/framekit/render-input/<n>`. El manejador de
+rutas de Playwright responde esas rutas desde la memoria, así que los datos de
+imagen en base64 nunca pasan por el trabajo de renderizado, el payload RSC, el
+HTML ni el JavaScript de la página. La duración de cada fase se devuelve en el
+encabezado `Server-Timing`. Tras el periodo de inactividad configurado, el
+navegador se cierra y el servidor fuerza una recolección de basura.
 
 La respuesta de imagen es `image/png` y tiene comportamiento no-store. Las entradas
 de imágenes remotas se preparan y restringen antes de que Chromium las cargue.
