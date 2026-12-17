@@ -1,0 +1,157 @@
+# Plan: migrar FrameKit de Next.js a Hono + Vite
+
+Estado: propuesta. Objetivo principal: **reducir la RAM del servidor** y, como
+efecto secundario, acelerar el render de imágenes y el ciclo de desarrollo, sin
+perder fidelidad CSS (la captura sigue en Chromium).
+
+## Situación actual
+
+| Pieza | Hoy (Next 16) | Acoplamiento |
+|---|---|---|
+| API (`/api/framekit/*`) | Route handler que delega en `createFrameKitApiHandler` | Bajo: ya es `(Request) => Promise<Response>` |
+| Studio / login | Server components (`createStudioPage`, `createLoginPage`, `FrameKitStudioRoot`) que leen `cookies()`/`headers()` | Medio: `next/headers`, `next/navigation` (9), `next/link` (7) en `packages/framekit/src/studio` y `editor/navigation` |
+| Render de captura | Página `/framekit/render/[id]` + `RenderClient` (`'use client'`) que carga la plantilla en el navegador, hidrata y señala `ready` | Alto en coste: Chromium descarga el bundle de Next+React+editor por imagen |
+| Config | `withFrameKit` (`./next`): `distDir`, `output: 'standalone'`, redirect `/` → `/editor` | Export público `./next` |
+| Dev | `createDevServer` usa `next({ dev: true, turbopack: true })` + watcher de codegen | `tooling/dev/create-dev-server` |
+| Build/Start | `next build` → `.framekit/next/standalone/server.js` | `tooling/cli/production.ts`, Dockerfile del template |
+| Consumidor | `src/app/**` (layout, 3 páginas, 1 route), `next.config.ts`, `next-env.d.ts` | Template de `create-framekit` |
+
+## Arquitectura objetivo
+
+```
+framekit start  →  node .framekit/build/server.js   (un solo proceso)
+Hono (@hono/node-server)
+ ├─ /api/framekit/*        createFrameKitApiHandler (sin cambios)
+ ├─ /assets, /images, …    estáticos de public/ y del build de Vite (cache inmutable)
+ ├─ /login, /:section/*    index.html de la SPA + bootstrap inyectado (locale, usuario)
+ ├─ /                      307 → /editor
+ └─ render engine          renderToStaticMarkup(TemplateCanvas) + CSS inlined
+                           → page.setContent() en Chromium headless-shell
+```
+
+- **Studio**: SPA React construida con Vite. No necesita SSR (detrás de login,
+  sin SEO). El servidor inyecta en el HTML un `<script type="application/json">`
+  con locale y sesión para evitar parpadeo y un round-trip extra.
+- **Router**: TanStack Router (tipado) o un router mínimo propio; las rutas son
+  pocas (`/login`, `/:section/*slug`). Decidir en Fase 3.
+- **Render**: HTML estático generado en el servidor, sin JS en Chromium. Se
+  elimina la ruta `/framekit/render/[id]`, el token por ruta y el job store en
+  memoria para navegación (se mantiene la validación del payload).
+- **CSS**: Tailwind v4 vía `@tailwindcss/vite`. El build produce el CSS de
+  Studio + plantillas; el servidor lo lee una vez al arrancar y lo inyecta en el
+  `<style>` del render.
+
+### Estimación de ahorro (a confirmar en Fase 0)
+
+- Servidor Node: Next standalone ~150–250 MB → Hono ~50–80 MB.
+- Renderer de Chromium por captura: sin bundle de Next/React/editor.
+- Ya aplicado en 1.x: cierre de Chromium tras 60 s inactivo, `sharp.cache(false)`.
+
+## Fases
+
+Cada fase deja el repo verde (`pnpm lint`, `pnpm test`, `pnpm typecheck`,
+`pnpm build`, e2e) y es mergeable por separado. Las fases 0–2 **no rompen** la
+API pública y pueden salir en 1.x.
+
+### Fase 0 — Línea base (1.x)
+
+- Script en `tooling/` que levanta `framekit start` del Studio y registra RSS de
+  Node y de los procesos Chromium: en reposo, durante 1 captura, tras 20
+  capturas, y 60 s después (cierre por inactividad).
+- Medir latencia p50/p95 de `POST` de render (1200×630 y una grande en tiles).
+- Guardar resultados en este documento.
+
+### Fase 1 — Render sin navegación (1.x, no breaking)
+
+- Nuevo `renderTemplateHtml(payload, entry)` en `packages/framekit/src/server/`
+  usando `react-dom/server` `renderToStaticMarkup(<TemplateCanvas …/>)`.
+  `TemplateCanvas` ya es puro (sin efectos), verificado.
+- `renderTemplateImage` usa `page.setContent(html, { waitUntil: 'load' })`;
+  conserva la espera de `document.fonts.ready`, decodificación de `<img>`,
+  bloqueo de red fuera de `data:`/origen interno, captura y tiles.
+- Fuentes e imágenes: assets ya resueltos como `data:` por `prepareRenderInputs`;
+  fuentes de `public/` servidas por el origen interno (permitido por la ruta).
+- CSS: en Next, localizar el CSS compilado del build; en dev, compilarlo con
+  Tailwind bajo demanda y cachearlo.
+- Mantener `createRenderPage` exportado pero sin uso (se elimina en 2.0).
+- Medir y comparar con Fase 0.
+
+### Fase 2 — Desacoplar Studio de Next (1.x, no breaking)
+
+- Introducir un adaptador interno de navegación (`Link`, `useNavigate`,
+  `usePathname`, `redirect`) en `packages/framekit/src/studio/navigation/`.
+  En 1.x la implementación usa `next/link` / `next/navigation`.
+- Mover la lógica de `createStudioPage`/`FrameKitStudioRoot` que lee cookies a
+  funciones puras `(Request) => StudioBootstrap` en `server/access`, ya
+  testeables sin Next. Las páginas de Next pasan a ser envoltorios finos.
+- Resultado: ningún archivo de `studio/` ni `editor/` importa `next/*`
+  directamente salvo el adaptador.
+
+### Fase 3 — Servidor Hono + Vite (2.0, breaking)
+
+1. **Servidor** (`packages/framekit/src/server/app.ts`): `createFrameKitServer({ templates, brands, clientDir, extend? })`
+   devuelve una app Hono con las rutas de la arquitectura objetivo. `extend(app)`
+   reemplaza la posibilidad de añadir rutas propias que hoy da `src/app`.
+2. **Studio SPA**: entry cliente generado por codegen
+   (`src/generated/framekit/studio-client.tsx` ya existe) + implementación del
+   adaptador de navegación con el router elegido. Eliminar `'use client'`.
+3. **Dev** (`createDevServer`): Hono + Vite en `middlewareMode` (HMR), templates
+   cargadas con `vite.ssrLoadModule` para el render, mismo watcher de codegen.
+4. **Build** (`framekit build`): `framekit check` → `vite build` (cliente) →
+   `vite build --ssr` (entry del servidor con el registro de plantillas) →
+   `.framekit/build/{client,server.js}`. Dependencias nativas
+   (`sharp`, `playwright-core`, SQLite) como externas.
+5. **Start**: `node .framekit/build/server.js`. Respetar `PORT`, `HOSTNAME` y
+   las variables `FRAMEKIT_*` actuales sin cambios.
+6. **Eliminar**: `./next` export, `next/config.ts`, `render-page.tsx`,
+   `render-client.tsx`, `createRenderPage`, `createStudioPage`,
+   `createLoginPage`, la protección de `/_next/hmr` en `render-image.ts`, la
+   lógica de standalone en `tooling/cli/production.ts`, y la dependencia `next`.
+7. **Exports nuevos**: `./server` añade `createFrameKitServer`; `./vite` exporta
+   el plugin `frameKit()` para `vite.config.ts` del consumidor.
+
+### Fase 4 — Template y Studio first-party (2.0)
+
+- Template de `create-framekit`: borrar `src/app/`, `next.config.ts`,
+  `next-env.d.ts`, `eslint-config-next`; añadir `vite.config.ts` y, opcional,
+  `src/server.ts` con `extend`. Sustituir `@tailwindcss/postcss` por
+  `@tailwindcss/vite`. `src/templates/**` y `src/profile.ts` **no cambian**.
+- Dockerfile: copiar `.framekit/build` + `node_modules` de producción;
+  `CMD ["node", ".framekit/build/server.js"]`; mantener `tini` como PID 1 y la
+  instalación de `chromium --only-shell`.
+- `apps/studio`: misma conversión.
+- e2e (`e2e/studio.spec.ts`, `e2e/image-api.spec.ts`) sin cambios de
+  expectativas; deben pasar tal cual. Si cambia una expectativa, es una
+  regresión a justificar.
+
+### Fase 5 — Documentación y release
+
+- `CHANGELOG.md`: entradas **BREAKING** para ambos paquetes.
+- Guía `apps/docs/src/content/docs/{en,es}/users/migrations/v1-to-v2.md`:
+  versiones origen/destino, pasos (borrar `src/app` y config de Next, añadir
+  `vite.config.ts`, mover rutas propias a `extend`, actualizar Dockerfile),
+  verificación (`framekit check`, `framekit build`, captura de prueba) y
+  rollback (volver a `@mauriciodmo/framekit@1`; la base SQLite no cambia de
+  esquema).
+- Actualizar `Docs/skills/` (no las copias sincronizadas) y `AGENTS.md`.
+- Validar tarballs con `fk-release` y la prueba de consumidor generado.
+- Versiones: `@mauriciodmo/framekit` 2.0.0 y `@mauriciodmo/create-framekit`
+  siguiente major.
+
+## Riesgos y decisiones abiertas
+
+- **Rutas propias del consumidor**: hoy pueden añadir páginas Next en
+  `src/app`. `extend(app)` cubre API/rutas de servidor; páginas React propias
+  requieren decidir si la SPA las admite (p. ej. `src/routes/`). Decidir antes
+  de Fase 3.
+- **CSS de plantillas en el render**: clases de Tailwind usadas en plantillas
+  deben estar en el CSS compilado. Hoy ocurre igual; añadir prueba que lo cubra.
+- **Viewport-relative CSS** en capturas por tiles: sin cambios respecto a hoy.
+- **Seguridad**: mantener bloqueo de navegación y de red en Chromium, cookies
+  `HttpOnly`/`SameSite` y CSRF que ya resuelve `server/access/http`. El render
+  sin URL elimina la superficie del token de ruta.
+- **Router**: TanStack Router (más features, más peso) vs router propio
+  (~100 líneas, suficiente para 2 rutas). Recomendación: router propio.
+- **Criterio de abandono**: si la Fase 0 + Fase 1 muestran que Next aporta
+  < 100 MB del total en reposo, reevaluar si la Fase 3 compensa el breaking
+  change.
