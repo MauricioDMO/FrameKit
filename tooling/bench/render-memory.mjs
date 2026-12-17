@@ -62,9 +62,9 @@ async function sampleTree (rootPid) {
     children.get(item.ppid).push(item)
   }
   const totals = { server: 0, chromium: 0, wrapper: 0, chromiumProcesses: 0 }
-  const stack = [...(children.get(rootPid) ?? [])]
+  // Start from the root only: its children are pushed when it is visited, so seeding them too counts every process twice.
   const root = processes.find(item => item.pid === rootPid)
-  if (root) stack.push(root)
+  const stack = root ? [root] : []
   while (stack.length > 0) {
     const item = stack.pop()
     const kind = classify(item.cmd)
@@ -119,7 +119,8 @@ async function render (request) {
   const body = Buffer.from(await response.arrayBuffer())
   const ms = performance.now() - started
   if (response.status !== 200) return { ms, status: response.status, bytes: 0, error: body.toString('utf8').slice(0, 200) }
-  return { ms, status: 200, bytes: body.length }
+  const phases = Object.fromEntries((response.headers.get('server-timing') ?? '').split(',').map(entry => /^\s*(\w+);dur=(\d+)/.exec(entry)).filter(Boolean).map(match => [match[1], Number(match[2])]))
+  return { ms, status: 200, bytes: body.length, phases }
 }
 
 async function runPool (requests, concurrency) {
@@ -140,6 +141,7 @@ function percentile (values, ratio) {
   return sorted[Math.min(sorted.length - 1, Math.ceil(ratio * sorted.length) - 1)]
 }
 
+const phaseNames = ['queue', 'browser', 'load', 'ready', 'settle', 'capture', 'encode']
 const mb = bytes => Math.round(bytes / 1024 / 1024)
 
 async function createLargePhoto () {
@@ -216,6 +218,7 @@ async function main () {
         statuses,
         latency: { p50: percentile(ok.map(item => item.ms), 0.5), p95: percentile(ok.map(item => item.ms), 0.95), max: Math.max(0, ...ok.map(item => item.ms)) },
         pngBytes: ok[0]?.bytes ?? 0,
+        phases: Object.fromEntries(phaseNames.map(name => [name, percentile(ok.map(item => item.phases?.[name]).filter(value => value !== undefined), 0.5)])),
         errors: renders.filter(item => item.error).map(item => item.error).slice(0, 2),
         peak,
         end: last
@@ -238,6 +241,9 @@ async function main () {
       const latency = item.latency ?? { p50: 0, p95: 0 }
       console.log(`| ${item.name} | ${statuses} | ${Math.round(latency.p50) || '—'} | ${Math.round(latency.p95) || '—'} | ${item.pngBytes ? (item.pngBytes / 1024 / 1024).toFixed(1) : '—'} | ${mb(item.peak.server)} | ${mb(item.peak.chromium)} | ${mb(item.peak.total)} | ${mb(item.end.server + item.end.chromium)} | ${item.end.chromiumProcesses} |`)
     }
+    console.log(`\n| Escenario (mediana ms por fase) | ${phaseNames.join(' | ')} |`)
+    console.log(`|---|${phaseNames.map(() => '---').join('|')}|`)
+    for (const item of results.filter(entry => entry.phases)) console.log(`| ${item.name} | ${phaseNames.map(name => item.phases[name] || '—').join(' | ')} |`)
     for (const item of results.filter(entry => entry.errors?.length)) console.log(`\n${item.name}: ${item.errors.join(' | ')}`)
   } finally {
     await sampler?.stop()
