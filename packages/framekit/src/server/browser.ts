@@ -5,12 +5,30 @@ import type { ImageRenderRuntimeConfig } from './config'
 import { ImageRenderError } from './errors'
 
 const browserStateSymbol = Symbol.for('framekit.server.browser')
+// Chromium holds hundreds of MB while idle; relaunching after a quiet minute costs well under a second.
+export const browserIdleTimeoutMs = 60_000
 
 interface BrowserManagerState {
   browser: Browser | null
   launching: Promise<Browser> | null
   closing: Promise<void> | null
   activeRenders: number
+  idleTimer?: ReturnType<typeof setTimeout>
+}
+
+function clearIdleTimer (state: BrowserManagerState): void {
+  if (state.idleTimer === undefined) return
+  clearTimeout(state.idleTimer)
+  state.idleTimer = undefined
+}
+
+function scheduleIdleClose (state: BrowserManagerState): void {
+  clearIdleTimer(state)
+  state.idleTimer = setTimeout(() => {
+    state.idleTimer = undefined
+    if (state.activeRenders === 0) closeBrowser().catch(() => undefined)
+  }, browserIdleTimeoutMs)
+  state.idleTimer.unref?.()
 }
 
 function getBrowserState (): BrowserManagerState {
@@ -39,6 +57,7 @@ export function reserveRender (config: ImageRenderRuntimeConfig): () => void {
     })
   }
 
+  clearIdleTimer(state)
   state.activeRenders += 1
   let released = false
 
@@ -46,6 +65,7 @@ export function reserveRender (config: ImageRenderRuntimeConfig): () => void {
     if (released) return
     released = true
     state.activeRenders -= 1
+    if (state.activeRenders === 0) scheduleIdleClose(state)
   }
 }
 
@@ -60,7 +80,7 @@ export async function getBrowser (timeout?: number): Promise<Browser> {
 
   const launchPromise = chromium.launch({
     headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
     ...(timeout === undefined ? {} : { timeout })
   }).then(browser => {
     if (state.closing === null || state.closing === undefined) state.browser = browser
@@ -98,6 +118,7 @@ export async function createRenderContext (
 
 export async function closeBrowser (): Promise<void> {
   const state = getBrowserState()
+  clearIdleTimer(state)
   if (state.closing !== null && state.closing !== undefined) return state.closing
 
   const launching = state.launching

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chromium, type Browser } from 'playwright-core'
 
 import type { ImageRenderRuntimeConfig } from '@/server/config'
-import { closeBrowser, createRenderContext, getBrowser, reserveRender } from '@/server/browser'
+import { browserIdleTimeoutMs, closeBrowser, createRenderContext, getBrowser, reserveRender } from '@/server/browser'
 
 vi.mock('playwright-core', () => ({
   chromium: { launch: vi.fn() }
@@ -50,7 +50,7 @@ describe('browser manager', () => {
     expect(chromium.launch).toHaveBeenCalledTimes(1)
     expect(chromium.launch).toHaveBeenCalledWith({
       headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
     })
     resolveLaunch(browser)
 
@@ -118,6 +118,28 @@ describe('browser manager', () => {
     secondRelease()
   })
 
+  it('closes the idle browser after the last render and keeps it while renders continue', async () => {
+    vi.useFakeTimers()
+    try {
+      const browser = fakeBrowser()
+      vi.mocked(chromium.launch).mockResolvedValue(browser)
+
+      const first = reserveRender(config)
+      await getBrowser()
+      first()
+      await vi.advanceTimersByTimeAsync(browserIdleTimeoutMs - 1)
+      const second = reserveRender(config)
+      await vi.advanceTimersByTimeAsync(browserIdleTimeoutMs)
+      expect(browser.close).not.toHaveBeenCalled()
+
+      second()
+      await vi.advanceTimersByTimeAsync(browserIdleTimeoutMs)
+      expect(browser.close).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('creates isolated trusted-size contexts without shared headers or persistence', async () => {
     const context = {
       setDefaultTimeout: vi.fn(),
@@ -129,7 +151,7 @@ describe('browser manager', () => {
     await createRenderContext({ width: 1200, height: 630 }, 1_500)
     expect(chromium.launch).toHaveBeenCalledWith({
       headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
       timeout: 1_500
     })
     expect(browserWithContext.newContext).toHaveBeenCalledWith({

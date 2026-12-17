@@ -9,6 +9,9 @@ import { ImageRenderError } from './errors'
 import { createRenderJob, deleteRenderJob } from './render-job'
 import { createRenderContext, reserveRender } from './browser'
 
+// Each render composites unique buffers, so libvips' operation cache only retains memory.
+sharp.cache(false)
+
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 
 function failure (message: string, cause?: unknown): ImageRenderError {

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- The render browser now closes after 60 seconds without image renders,
+  releasing its memory; the next render relaunches it automatically.
+- Image rendering no longer keeps sharp's operation cache in memory, and
+  Chromium no longer relies on `/dev/shm`, avoiding crashes in containers with
+  a small shared-memory segment.
+
 ## 1.0.1
 
 ### Fixed
