@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process'
 import process from 'node:process'
 
-export async function runChild (modulePath: string, args: string[], projectRoot: string, env: NodeJS.ProcessEnv = process.env): Promise<number> {
+export async function runChild (modulePath: string, args: string[], projectRoot: string, env: NodeJS.ProcessEnv = process.env, execArgv: readonly string[] = []): Promise<number> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [modulePath, ...args], {
+    const child = spawn(process.execPath, [...execArgv, modulePath, ...args], {
       cwd: projectRoot,
       env,
       shell: false,

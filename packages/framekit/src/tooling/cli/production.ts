@@ -3,6 +3,7 @@ import { access, cp, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { check } from './check'
+import { withRenderMemoryEnv } from './render-memory-env'
 import { runChild } from './run-child'
 
 const require = createRequire(import.meta.url)
@@ -101,16 +102,6 @@ export async function build (projectRoot: string): Promise<number> {
   return 0
 }
 
-// After large frees glibc raises its mmap threshold and keeps later render buffers
-// (screenshots, libvips) in heap arenas it never returns to the OS. Fixing the
-// threshold cut the server's idle memory after extreme renders from ~1.5 GB to
-// ~650 MB with no latency change. Ignored by non-glibc allocators.
-const renderMemoryEnv = {
-  MALLOC_ARENA_MAX: '2',
-  MALLOC_MMAP_THRESHOLD_: '131072',
-  MALLOC_TRIM_THRESHOLD_: '131072'
-} as const
-
 export async function start (projectRoot: string): Promise<number> {
-  return runChild(await findStandaloneServer(projectRoot), [], projectRoot, { ...renderMemoryEnv, ...process.env })
+  return runChild(await findStandaloneServer(projectRoot), [], projectRoot, withRenderMemoryEnv(process.env))
 }
