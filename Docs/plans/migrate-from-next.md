@@ -107,7 +107,13 @@ Experimentos sobre la rama (reposo final del servidor):
    paralelo 39.9 s → 8.8 s; pico de Chromium −35–45 %; casos normales sin
    cambio; píxeles idénticos. La memoria retenida por Node no cambia
    (~1.5 GB tras extremos).
-5. **Siguiente paso de mayor impacto**: mover Playwright + sharp a un proceso
+5. **Allocator de glibc** (aplicado después, en el mismo proceso): fijar
+   `MALLOC_MMAP_THRESHOLD_`/`MALLOC_TRIM_THRESHOLD_` en 128 KiB y
+   `MALLOC_ARENA_MAX=2` evita que glibc suba su umbral de mmap tras liberar
+   buffers grandes. Reposo del servidor tras extremos ~1500 → 650 MB; pico con
+   póster 1459 → 905 MB; latencia sin cambio. Lo aplican `framekit start` y el
+   Dockerfile del template.
+6. **Alternativa descartada por ahora**: mover Playwright + sharp a un proceso
    hijo de render que se cierre junto con Chromium tras la inactividad. Eso
    devolvería el reposo a ~120 MB tras cualquier carga, sin tocar Next ni la API
    pública. La migración de Next queda en pausa hasta medir ese cambio.

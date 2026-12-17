@@ -37,6 +37,10 @@ ENV NODE_ENV=production \
   PORT=3000 \
   PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 ENV FRAMEKIT_DATABASE_PATH=/data/framekit.sqlite
+# Same defaults as `framekit start`: return large render buffers to the OS after use.
+ENV MALLOC_ARENA_MAX=2 \
+  MALLOC_MMAP_THRESHOLD_=131072 \
+  MALLOC_TRIM_THRESHOLD_=131072
 
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 RUN apt-get update \

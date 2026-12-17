@@ -9,6 +9,11 @@
   most 4 megapixels and joined once. Canvases between 4 and 16 megapixels are
   now captured in tiles, so `vh`/`vw` units in those templates resolve against
   the tile viewport, as they already did above 16 megapixels.
+- `framekit start` and the generated Dockerfile tune glibc's allocator
+  (`MALLOC_ARENA_MAX`, `MALLOC_MMAP_THRESHOLD_`, `MALLOC_TRIM_THRESHOLD_`) so
+  large render buffers return to the operating system: the server's idle
+  memory after extreme renders drops from about 1.5 GB to 650 MB with no
+  latency change. Values already set in the environment take precedence.
 - The render browser now closes after 60 seconds without image renders,
   releasing its memory; the next render relaunches it automatically.
 - Image rendering no longer keeps sharp's operation cache in memory, and

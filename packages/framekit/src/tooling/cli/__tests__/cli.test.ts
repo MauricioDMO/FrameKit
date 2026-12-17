@@ -40,7 +40,7 @@ async function createProject (): Promise<string> {
   return root
 }
 
-async function runCli (root: string, args: readonly string[]): Promise<{
+async function runCli (root: string, args: readonly string[], env: Record<string, string> = {}): Promise<{
   code: number | null
   stdout: string
   stderr: string
@@ -48,7 +48,7 @@ async function runCli (root: string, args: readonly string[]): Promise<{
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [tsxCli, cliFile, ...args], {
       cwd: root,
-      env: { ...process.env, npm_config_user_agent: '', TSX_TSCONFIG_PATH: packageTsconfig },
+      env: { ...process.env, npm_config_user_agent: '', TSX_TSCONFIG_PATH: packageTsconfig, ...env },
       stdio: ['ignore', 'pipe', 'pipe']
     })
     let stdout = ''
@@ -169,12 +169,12 @@ describe('framekit CLI', () => {
     const serverDirectory = path.join(root, '.framekit', 'next', 'standalone', 'apps', 'example')
     await mkdir(path.join(serverDirectory, '.framekit', 'next'), { recursive: true })
     await writeFile(path.join(serverDirectory, '.framekit', 'next', 'BUILD_ID'), 'test')
-    await writeFile(path.join(serverDirectory, 'server.js'), "process.stdout.write('server-ready'); process.exitCode = 7")
+    await writeFile(path.join(serverDirectory, 'server.js'), "process.stdout.write('server-ready ' + process.env.MALLOC_MMAP_THRESHOLD_ + ' ' + process.env.MALLOC_ARENA_MAX); process.exitCode = 7")
 
-    const result = await runCli(root, ['start'])
+    const result = await runCli(root, ['start'], { MALLOC_ARENA_MAX: '4' })
 
     expect(result.code).toBe(7)
-    expect(result.stdout).toContain('server-ready')
+    expect(result.stdout).toContain('server-ready 131072 4')
   })
 
   it('inherits PLAYWRIGHT_BROWSERS_PATH and returns the child exit code', async () => {
