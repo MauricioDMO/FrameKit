@@ -7,6 +7,9 @@ import { ImageRenderError } from './errors'
 const browserStateSymbol = Symbol.for('framekit.server.browser')
 // Chromium holds hundreds of MB while idle; relaunching after a quiet minute costs well under a second.
 export const browserIdleTimeoutMs = 60_000
+// Chromium's memory scales with the viewport; 4 MP strips cut its peak ~40% on large canvases
+// while full HD and square social formats still fit in a single capture.
+export const maxViewportPixels = 4_194_304
 
 interface BrowserManagerState {
   browser: Browser | null
@@ -104,7 +107,7 @@ export async function createRenderContext (
   const width = Math.min(payload.width, 8192)
   // ponytail: tiled captures change vh/vw layout; isolate raster tiles without resizing the layout viewport if templates need viewport-relative art.
   const context = await browser.newContext({
-    viewport: { width, height: Math.min(payload.height, Math.floor(16_777_216 / width)) },
+    viewport: { width, height: Math.min(payload.height, Math.floor(maxViewportPixels / width)) },
     deviceScaleFactor: 1,
     acceptDownloads: false,
     serviceWorkers: 'block'

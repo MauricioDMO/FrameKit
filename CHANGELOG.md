@@ -4,6 +4,11 @@
 
 ### Changed
 
+- Large image exports render 2.5–4× faster and Chromium's peak memory drops by
+  about 40%: tiles are captured with fast lossless PNG encoding in strips of at
+  most 4 megapixels and joined once. Canvases between 4 and 16 megapixels are
+  now captured in tiles, so `vh`/`vw` units in those templates resolve against
+  the tile viewport, as they already did above 16 megapixels.
 - The render browser now closes after 60 seconds without image renders,
   releasing its memory; the next render relaunches it automatically.
 - Image rendering no longer keeps sharp's operation cache in memory, and

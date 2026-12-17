@@ -101,7 +101,13 @@ Experimentos sobre la rama (reposo final del servidor):
    glibc no la devuelve al sistema.
 3. Chromium pesa ~330 MB en reposo y hasta ~2.4 GB en picos extremos; el cierre
    por inactividad ya lo devuelve a 0.
-4. **Siguiente paso de mayor impacto**: mover Playwright + sharp a un proceso
+4. **Captura optimizada** (aplicada después): tiles de ≤ 4 MP, PNG rápido de
+   Chromium vía CDP y unión con `sharp.join`. Misma corrida limpia, antes →
+   después: banner 16.4 s → 6.5 s, póster 19.1 s → 8.0 s, banner + póster en
+   paralelo 39.9 s → 8.8 s; pico de Chromium −35–45 %; casos normales sin
+   cambio; píxeles idénticos. La memoria retenida por Node no cambia
+   (~1.5 GB tras extremos).
+5. **Siguiente paso de mayor impacto**: mover Playwright + sharp a un proceso
    hijo de render que se cierre junto con Chromium tras la inactividad. Eso
    devolvería el reposo a ~120 MB tras cualquier carga, sin tocar Next ni la API
    pública. La migración de Next queda en pausa hasta medir ese cambio.

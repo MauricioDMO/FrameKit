@@ -29,8 +29,7 @@ function fakePage (rootCount = 1, screenshot = png, evaluateInPage = false) {
   const frame = {}
   const root = {
     count: vi.fn(async () => rootCount),
-    screenshot: vi.fn(async () => screenshot),
-    boundingBox: vi.fn(async () => ({ x: 0, y: 0 }))
+    screenshot: vi.fn(async () => screenshot)
   }
   const page = {
     mainFrame: () => frame,
@@ -40,8 +39,9 @@ function fakePage (rootCount = 1, screenshot = png, evaluateInPage = false) {
     goto: vi.fn(async (): Promise<{ status: () => number }> => ({ status: () => 200 })),
     waitForFunction: vi.fn(async () => ({ jsonValue: async () => 'ready' })),
     locator: vi.fn(() => root),
-    screenshot: vi.fn(async () => screenshot),
-    evaluate: vi.fn(async (callback?: () => Promise<unknown>, position?: { top: number }) => position === undefined && evaluateInPage && callback !== undefined ? callback() : undefined),
+    evaluate: vi.fn(async (callback?: () => Promise<unknown>, position?: { top: number }) => position === undefined
+      ? (evaluateInPage && callback !== undefined ? callback() : undefined)
+      : { x: 0, y: position.top }),
     addStyleTag: vi.fn(async () => undefined),
     on: vi.fn(),
     close: vi.fn(async () => undefined)
@@ -50,7 +50,12 @@ function fakePage (rootCount = 1, screenshot = png, evaluateInPage = false) {
 }
 
 function fakeContext (page: ReturnType<typeof fakePage>['page']) {
+  const cdp = {
+    send: vi.fn<(method: string, params: { clip: { x: number, y: number, width: number, height: number } }) => Promise<{ data: string }>>()
+  }
   return {
+    cdp,
+    newCDPSession: vi.fn(async () => cdp),
     newPage: vi.fn(async () => page),
     route: vi.fn(),
     routeWebSocket: vi.fn(),
@@ -83,19 +88,22 @@ describe('renderTemplateImage', () => {
   it('captures large artwork in scrollable tiles so scaled content below the first viewport survives', async () => {
     const { page } = fakePage()
     page.viewportSize.mockReturnValue({ width: 1, height: 4096 })
-    page.evaluate.mockResolvedValueOnce(undefined).mockResolvedValue({ x: 0, y: 0 })
+    const context = fakeContext(page)
     const colors = ['red', 'green', 'blue']
-    page.screenshot.mockImplementation(async () => sharp({
-      create: { width: 1, height: 4096, channels: 4, background: colors[page.screenshot.mock.calls.length - 1] }
-    }).png().toBuffer())
-    mocks.createContext.mockResolvedValue(fakeContext(page))
+    context.cdp.send.mockImplementation(async (_method, { clip }) => ({
+      data: (await sharp({
+        create: { width: clip.width, height: clip.height, channels: 4, background: colors[context.cdp.send.mock.calls.length - 1] }
+      }).png().toBuffer()).toString('base64')
+    }))
+    mocks.createContext.mockResolvedValue(context)
 
     const bytes = await renderTemplateImage({ payload: { ...payload, width: 1, height: 8193 }, config })
-    const { data } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true })
+    const { data, info } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true })
+    expect([info.width, info.height]).toEqual([1, 8193])
     expect([...data.subarray(4096 * 4, 4096 * 4 + 3)]).toEqual([0, 128, 0])
     expect([...data.subarray(8192 * 4, 8192 * 4 + 3)]).toEqual([0, 0, 255])
-    expect(page.screenshot).toHaveBeenCalledTimes(3)
-    expect(page.evaluate.mock.calls.slice(1).map(([, position]) => position?.top)).toEqual([0, 4096, 4097])
+    expect(context.cdp.send.mock.calls.map(([, { clip }]) => [clip.y, clip.height])).toEqual([[0, 4096], [4096, 4096], [8192, 1]])
+    expect(context.cdp.send).toHaveBeenCalledWith('Page.captureScreenshot', expect.objectContaining({ optimizeForSpeed: true }))
   })
 
   it('scopes the token to the exact main-document GET and blocks external requests', async () => {

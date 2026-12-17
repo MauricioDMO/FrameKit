@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chromium, type Browser } from 'playwright-core'
 
 import type { ImageRenderRuntimeConfig } from '@/server/config'
-import { browserIdleTimeoutMs, closeBrowser, createRenderContext, getBrowser, reserveRender } from '@/server/browser'
+import { browserIdleTimeoutMs, closeBrowser, maxViewportPixels, createRenderContext, getBrowser, reserveRender } from '@/server/browser'
 
 vi.mock('playwright-core', () => ({
   chromium: { launch: vi.fn() }
@@ -171,7 +171,7 @@ describe('browser manager', () => {
 
     await createRenderContext({ width: 7874, height: 22047 })
     expect(browser.newContext).toHaveBeenCalledWith(expect.objectContaining({
-      viewport: { width: 7874, height: Math.floor(16_777_216 / 7874) }
+      viewport: { width: 7874, height: Math.floor(maxViewportPixels / 7874) }
     }))
   })
 
