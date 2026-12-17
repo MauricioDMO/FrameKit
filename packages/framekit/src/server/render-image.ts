@@ -7,7 +7,8 @@ import type { ResolvedRenderPayload } from '@/types'
 import type { ImageRenderRuntimeConfig } from './config'
 import { ImageRenderError } from './errors'
 import { createRenderJob, deleteRenderJob } from './render-job'
-import { createRenderContext, reserveRender } from './browser'
+import { acquireRender, createRenderContext } from './browser'
+import { renderInputPathPrefix, type RenderInputImages } from './image-input'
 
 // Each render composites unique buffers, so libvips' operation cache only retains memory.
 sharp.cache(false)
@@ -46,6 +47,22 @@ function isDevHmrWebSocket (url: string, internalOrigin: URL): boolean {
   }
 }
 
+function findInputImage (url: string, internalOrigin: URL, inputImages: RenderInputImages | undefined) {
+  if (inputImages === undefined || inputImages.size === 0) return undefined
+  try {
+    const parsed = new URL(url)
+    if (parsed.origin !== internalOrigin.origin || parsed.search !== '' || !parsed.pathname.startsWith(renderInputPathPrefix)) return undefined
+    return inputImages.get(parsed.pathname)
+  } catch {
+    return undefined
+  }
+}
+
+export type RenderPhase = 'queue' | 'browser' | 'load' | 'ready' | 'settle' | 'capture' | 'encode'
+
+/** Milliseconds spent in each render phase, filled in as the render progresses. */
+export type RenderTimings = Partial<Record<RenderPhase, number>>
+
 function isPng (bytes: Buffer): boolean {
   return bytes.length >= pngSignature.length && pngSignature.every((byte, index) => bytes[index] === byte)
 }
@@ -54,6 +71,10 @@ export async function renderTemplateImage (options: {
   payload: ResolvedRenderPayload
   config: ImageRenderRuntimeConfig
   signal?: AbortSignal
+  /** Raster inputs referenced by render-input paths in the payload (see `prepareRenderInputs`). */
+  inputImages?: RenderInputImages
+  /** Receives per-phase durations; useful for `Server-Timing` headers and benchmarks. */
+  timings?: RenderTimings
 }): Promise<Buffer> {
   let release: (() => void) | undefined
   let job: ReturnType<typeof createRenderJob> | undefined
@@ -97,8 +118,16 @@ export async function renderTemplateImage (options: {
     ])
   }
 
+  let phaseStarted = performance.now()
+  const endPhase = (phase: RenderPhase): void => {
+    const now = performance.now()
+    if (options.timings !== undefined) options.timings[phase] = Math.round(now - phaseStarted)
+    phaseStarted = now
+  }
+
   try {
-    release = reserveRender(options.config)
+    release = await acquireRender(options.config, controller.signal)
+    endPhase('queue')
     const createdJob = createRenderJob(options.payload)
     job = createdJob
     const privateRenderUrl = new URL(`/framekit/render/${encodeURIComponent(createdJob.id)}`, options.config.internalOrigin).toString()
@@ -122,6 +151,7 @@ export async function renderTemplateImage (options: {
       if (controller.signal.aborted) value.close().catch(() => undefined)
     }).catch(() => undefined)
     page = await wait(pagePromise)
+    endPhase('browser')
     page.setDefaultTimeout(options.config.renderTimeoutMs)
     page.setDefaultNavigationTimeout(options.config.renderTimeoutMs)
     const primaryPage = page
@@ -132,6 +162,13 @@ export async function renderTemplateImage (options: {
       const navigation = request.isNavigationRequest()
       if (navigation && (requestUrl !== renderUrl || request.frame() !== primaryPage.mainFrame())) {
         await route.abort()
+        return
+      }
+      const inputImage = navigation || request.method() !== 'GET'
+        ? undefined
+        : findInputImage(requestUrl, options.config.internalOrigin, options.inputImages)
+      if (inputImage !== undefined) {
+        await route.fulfill({ status: 200, contentType: inputImage.mimeType, headers: { 'cache-control': 'no-store' }, body: inputImage.bytes })
         return
       }
       if (!isAllowedRequest(requestUrl, options.config.internalOrigin)) {
@@ -150,6 +187,7 @@ export async function renderTemplateImage (options: {
     const response = await wait(page.goto(renderUrl, { waitUntil: 'load' }))
     const status = response?.status()
     if (status === undefined || status < 200 || status >= 300) throw failure(`Render page returned HTTP ${status ?? 'unknown'}`)
+    endPhase('load')
 
     const stateResult = await wait(page.waitForFunction(() => {
       if (document.querySelector('[data-framekit-render-state="error"]')) return 'error'
@@ -159,6 +197,7 @@ export async function renderTemplateImage (options: {
     if (state === 'error') {
       throw failure('Render page reported an error')
     }
+    endPhase('ready')
 
     const root = page.locator('[data-framekit-render-root]')
     if (await wait(root.count()) !== 1) throw failure('Render page must contain exactly one render root')
@@ -188,11 +227,13 @@ export async function renderTemplateImage (options: {
     await wait(page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' }))
     const viewport = page.viewportSize()
     if (viewport === null) throw failure('Render viewport is missing')
+    endPhase('settle')
 
     const { width, height } = options.payload
     if (width === viewport.width && height === viewport.height) {
       const bytes = Buffer.from(await wait(root.screenshot({ type: 'png' })))
       if (!isPng(bytes)) throw failure('Render screenshot is not a PNG')
+      endPhase('capture')
       return bytes
     }
 
@@ -225,11 +266,15 @@ export async function renderTemplateImage (options: {
       }
     }
 
+    endPhase('capture')
+
     // Edge tiles are smaller; join pads their cells, so crop back to the canvas size.
-    return await wait(sharp(tiles, { join: { across: columns, halign: 'left', valign: 'top' } })
+    const joined = await wait(sharp(tiles, { join: { across: columns, halign: 'left', valign: 'top' } })
       .extract({ left: 0, top: 0, width, height })
       .png()
       .toBuffer())
+    endPhase('encode')
+    return joined
   } catch (error) {
     if (isImageRenderError(error)) throw error
     if (controller.signal.aborted) throw abortError()

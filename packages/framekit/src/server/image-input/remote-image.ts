@@ -1,7 +1,6 @@
 import { assertRasterSignature, type RasterMimeType } from '@/shared/raster-image'
 import { ImageRenderError } from '@/server/errors'
 import {
-  canonicalDataUrl,
   hasControlCharacters,
   imageFetchFailed,
   imageHostNotAllowed,
@@ -12,7 +11,8 @@ import {
   redirectStatuses,
   rethrowAbort,
   throwIfAborted,
-  unsupportedImage
+  unsupportedImage,
+  type RasterInput
 } from './shared'
 import { hasCredentialsInAuthority, hasInvalidPortSyntax, validateRemoteTarget } from './remote-target'
 
@@ -82,7 +82,7 @@ export async function fetchRemoteRasterImage (
   initialUrl: URL,
   allowedImageHosts: ReadonlySet<string>,
   signal: AbortSignal | undefined
-): Promise<string> {
+): Promise<RasterInput> {
   let url = initialUrl
   let redirects = 0
 
@@ -164,6 +164,6 @@ export async function fetchRemoteRasterImage (
       unsupportedImage()
     }
 
-    return canonicalDataUrl(mimeType, bytes)
+    return { mimeType, bytes }
   }
 }

@@ -358,6 +358,22 @@ describe('createStudioImageHandler', () => {
     expect(Buffer.from(await response.arrayBuffer())).toEqual(png)
   })
 
+  it('shares one render-input map between preparation and rendering and exposes render timings', async () => {
+    const entry = createEntry()
+    mocks.render.mockImplementationOnce(async (options: { timings: Record<string, number> }) => {
+      Object.assign(options.timings, { queue: 0, browser: 30 })
+      return png
+    })
+
+    const response = await createStudioImageHandler([entry])(requestFor({ template: entry.slug }))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('server-timing')).toBe('queue;dur=0, browser;dur=30')
+    const inputImages = mocks.prepare.mock.calls[0][0].inputImages
+    expect(inputImages).toBeInstanceOf(Map)
+    expect(mocks.render.mock.calls[0][0].inputImages).toBe(inputImages)
+  })
+
   it('maps a request deadline during preparation and aborts pending work', async () => {
     vi.useFakeTimers()
     setEnvironment({ FRAMEKIT_RENDER_TIMEOUT_MS: '1' })

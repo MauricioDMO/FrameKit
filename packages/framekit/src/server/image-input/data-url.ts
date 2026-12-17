@@ -1,5 +1,5 @@
 import { assertRasterSignature, decodeStrictBase64, type RasterMimeType } from '@/shared/raster-image'
-import { canonicalDataUrl, imageTooLarge, maxImageBytes, unsupportedImage } from './shared'
+import { imageTooLarge, maxImageBytes, unsupportedImage, type RasterInput } from './shared'
 
 function decodedLength (value: string): number {
   const padding = value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0
@@ -16,7 +16,7 @@ function parseDataUrl (value: string): { mimeType: RasterMimeType; encoded: stri
   return { mimeType, encoded }
 }
 
-export function prepareDataUrl (value: string): string {
+export function decodeDataUrl (value: string): RasterInput {
   const { mimeType, encoded } = parseDataUrl(value)
   let bytes: Buffer
   try {
@@ -32,5 +32,5 @@ export function prepareDataUrl (value: string): string {
     unsupportedImage()
   }
 
-  return canonicalDataUrl(mimeType, bytes)
+  return { mimeType, bytes }
 }

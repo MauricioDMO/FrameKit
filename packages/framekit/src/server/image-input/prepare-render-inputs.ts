@@ -1,9 +1,15 @@
 import type { TemplateAssetManifest, TemplateBase } from '@/types'
 import { isPlainObject } from '@/core/validation/utils'
-import { prepareDataUrl } from './data-url'
+import { decodeDataUrl } from './data-url'
 import { fetchRemoteRasterImage } from './remote-image'
 import { isSafeRootRelativePath, parseRemoteTarget } from './remote-target'
-import { invalidTemplateData, throwIfAborted, unsupportedImage } from './shared'
+import { canonicalDataUrl, invalidTemplateData, throwIfAborted, unsupportedImage, type RasterInput } from './shared'
+
+// Render-only URLs the render browser answers from memory, so image bytes never travel
+// as base64 through the render payload, the RSC stream, the HTML, or the page's JavaScript.
+export const renderInputPathPrefix = '/framekit/render-input/'
+
+export type RenderInputImages = Map<string, RasterInput>
 
 interface PrepareRenderInputsOptions {
   definition: TemplateBase
@@ -12,6 +18,8 @@ interface PrepareRenderInputsOptions {
   assets: TemplateAssetManifest
   allowedImageHosts: ReadonlySet<string>
   signal?: AbortSignal
+  /** When provided, raster inputs are stored here and referenced by render-input paths instead of data URLs. */
+  inputImages?: RenderInputImages
 }
 
 interface PreparedRenderInputs {
@@ -19,15 +27,15 @@ interface PreparedRenderInputs {
   assets: TemplateAssetManifest
 }
 
-async function prepareImageSource (
+async function loadImageSource (
   value: unknown,
   allowedImageHosts: ReadonlySet<string>,
   signal: AbortSignal | undefined
-): Promise<string> {
+): Promise<string | RasterInput> {
   if (typeof value !== 'string' || value === '') unsupportedImage()
   throwIfAborted(signal)
 
-  if (/^data:/i.test(value)) return prepareDataUrl(value)
+  if (/^data:/i.test(value)) return decodeDataUrl(value)
   if (isSafeRootRelativePath(value)) return value
 
   if (/^https?:\/\//i.test(value)) {
@@ -38,13 +46,29 @@ async function prepareImageSource (
   unsupportedImage()
 }
 
+async function prepareImageSource (
+  value: unknown,
+  allowedImageHosts: ReadonlySet<string>,
+  signal: AbortSignal | undefined,
+  inputImages: RenderInputImages | undefined
+): Promise<string> {
+  const source = await loadImageSource(value, allowedImageHosts, signal)
+  if (typeof source === 'string') return source
+  if (inputImages === undefined) return canonicalDataUrl(source.mimeType, source.bytes)
+
+  const path = `${renderInputPathPrefix}${inputImages.size}`
+  inputImages.set(path, source)
+  return path
+}
+
 export async function prepareRenderInputs ({
   definition,
   variant,
   data,
   assets,
   allowedImageHosts,
-  signal
+  signal,
+  inputImages
 }: PrepareRenderInputsOptions): Promise<PreparedRenderInputs> {
   throwIfAborted(signal)
 
@@ -70,7 +94,7 @@ export async function prepareRenderInputs ({
       continue
     }
 
-    const preparedValue = await prepareImageSource(value, allowedImageHosts, signal)
+    const preparedValue = await prepareImageSource(value, allowedImageHosts, signal, inputImages)
     if (field.scope === 'common') {
       preparedAssets.common[key] = preparedValue
       continue

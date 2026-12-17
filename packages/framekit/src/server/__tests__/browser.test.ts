@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chromium, type Browser } from 'playwright-core'
 
 import type { ImageRenderRuntimeConfig } from '@/server/config'
-import { browserIdleTimeoutMs, closeBrowser, maxViewportPixels, createRenderContext, getBrowser, reserveRender } from '@/server/browser'
+import { acquireRender, browserIdleTimeoutMs, closeBrowser, maxViewportPixels, createRenderContext, getBrowser } from '@/server/browser'
 
 vi.mock('playwright-core', () => ({
   chromium: { launch: vi.fn() }
@@ -105,17 +105,57 @@ describe('browser manager', () => {
     expect(chromium.launch).toHaveBeenCalledTimes(2)
   })
 
-  it('reserves capacity synchronously and releases each lease once', () => {
-    const firstRelease = reserveRender(config)
-    const secondRelease = reserveRender(config)
+  it('rejects beyond capacity without a queue and releases each lease once', async () => {
+    const firstRelease = await acquireRender(config)
+    const secondRelease = await acquireRender(config)
 
-    expect(() => reserveRender(config)).toThrowError(expect.objectContaining({ code: 'render_capacity_exhausted' }))
+    await expect(acquireRender(config)).rejects.toMatchObject({ code: 'render_capacity_exhausted' })
     firstRelease()
     firstRelease()
-    const thirdRelease = reserveRender(config)
+    const thirdRelease = await acquireRender(config)
     expect(thirdRelease).toBeTypeOf('function')
     thirdRelease()
     secondRelease()
+  })
+
+  it('hands released slots to queued renders in FIFO order and rejects beyond the queue', async () => {
+    const queued = { ...config, maxConcurrentRenders: 1, maxQueuedRenders: 2 }
+    const granted: string[] = []
+    const enqueue = (name: string) => acquireRender(queued).then(release => { granted.push(name); return release })
+    const releaseActive = await acquireRender(queued)
+    const first = enqueue('first')
+    const second = enqueue('second')
+
+    await expect(acquireRender(queued)).rejects.toMatchObject({ code: 'render_capacity_exhausted' })
+    releaseActive()
+    const releaseFirst = await first
+    const third = enqueue('third')
+    await Promise.resolve()
+    expect(granted).toEqual(['first'])
+
+    releaseFirst()
+    const releaseSecond = await second
+    releaseSecond()
+    const releaseThird = await third
+    expect(granted).toEqual(['first', 'second', 'third'])
+    releaseThird()
+  })
+
+  it('removes an aborted waiter from the queue without leaking its slot', async () => {
+    const queued = { ...config, maxConcurrentRenders: 1, maxQueuedRenders: 1 }
+    const releaseActive = await acquireRender(queued)
+    const controller = new AbortController()
+    const reason = new Error('caller left')
+    const waiting = acquireRender(queued, controller.signal)
+
+    controller.abort(reason)
+    await expect(waiting).rejects.toBe(reason)
+    const next = acquireRender(queued)
+    releaseActive()
+    const releaseNext = await next
+    releaseNext()
+    const releaseLast = await acquireRender(queued)
+    releaseLast()
   })
 
   it('closes the idle browser after the last render and keeps it while renders continue', async () => {
@@ -124,11 +164,11 @@ describe('browser manager', () => {
       const browser = fakeBrowser()
       vi.mocked(chromium.launch).mockResolvedValue(browser)
 
-      const first = reserveRender(config)
+      const first = await acquireRender(config)
       await getBrowser()
       first()
       await vi.advanceTimersByTimeAsync(browserIdleTimeoutMs - 1)
-      const second = reserveRender(config)
+      const second = await acquireRender(config)
       await vi.advanceTimersByTimeAsync(browserIdleTimeoutMs)
       expect(browser.close).not.toHaveBeenCalled()
 

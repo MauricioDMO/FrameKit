@@ -6,7 +6,8 @@ import { readSessionCookie } from '@/server/access/http/session'
 import type { ImageRenderRuntimeConfig } from '@/server/config'
 import { parseImageRenderConfig } from '@/server/config'
 import type { TemplateRegistryEntry } from '@/types'
-import { renderTemplateImage } from '@/server/render-image'
+import type { RenderInputImages } from '@/server/image-input'
+import { renderTemplateImage, type RenderTimings } from '@/server/render-image'
 import { readJsonBody } from '@/server/request-body'
 import { failure } from './errors'
 import { awaitWithAbort, createRequestDeadline, normalizeFailure, throwIfAborted } from './request-deadline'
@@ -60,18 +61,21 @@ function createStudioImageHandlerInternal (
       if (entry === undefined) throw failure('template_not_found')
 
       const definition = await loadDefinition(entry, deadline.signal)
+      const inputImages: RenderInputImages = new Map()
       const payload = await resolveRenderPayload({
         entry,
         definition,
         request: requestData,
         config,
-        deadline
+        deadline,
+        inputImages
       })
       throwIfAborted(deadline)
 
-      const bytes = await awaitWithAbort(() => renderTemplateImage({ payload, config, signal: deadline.signal }), deadline.signal)
+      const timings: RenderTimings = {}
+      const bytes = await awaitWithAbort(() => renderTemplateImage({ payload, config, signal: deadline.signal, inputImages, timings }), deadline.signal)
       throwIfAborted(deadline)
-      return successResponse(entry.slug, bytes)
+      return successResponse(entry.slug, bytes, timings)
     } catch (error) {
       return errorResponse(normalizeFailure(error, deadline))
     } finally {

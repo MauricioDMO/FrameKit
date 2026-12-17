@@ -46,6 +46,11 @@ export function rethrowAbort (error: unknown, signal: AbortSignal | undefined): 
   if (signal?.aborted) throw signal.reason ?? abortError()
 }
 
+export interface RasterInput {
+  mimeType: RasterMimeType
+  bytes: Buffer
+}
+
 export function canonicalDataUrl (mimeType: RasterMimeType, bytes: Uint8Array): string {
   return `data:${mimeType};base64,${Buffer.from(bytes).toString('base64')}`
 }

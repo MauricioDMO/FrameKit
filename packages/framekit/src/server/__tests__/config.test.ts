@@ -171,6 +171,29 @@ describe('parseImageRenderConfig', () => {
 
     expect(config.maxConcurrentRenders).toBe(2)
     expect(config.renderTimeoutMs).toBe(60_000)
+    expect(config.maxQueuedRenders).toBe(8)
+    expect(config.browserIdleTimeoutMs).toBe(60_000)
+  })
+
+  it.each([
+    ['0', '1000'],
+    ['128', '86400000']
+  ])('accepts queue length %s and browser idle timeout %s at their bounds', (queue, idle) => {
+    const config = parseImageRenderConfig(environment({
+      FRAMEKIT_MAX_QUEUED_RENDERS: queue,
+      FRAMEKIT_BROWSER_IDLE_TIMEOUT_MS: idle
+    }))
+
+    expect(config.maxQueuedRenders).toBe(Number(queue))
+    expect(config.browserIdleTimeoutMs).toBe(Number(idle))
+  })
+
+  it.each(['', '-1', '1.5', '129'])('rejects invalid queued render limits: %s', (value) => {
+    expectConfigurationFailure(environment({ FRAMEKIT_MAX_QUEUED_RENDERS: value }))
+  })
+
+  it.each(['', '0', '999', '86400001'])('rejects invalid browser idle timeouts: %s', (value) => {
+    expectConfigurationFailure(environment({ FRAMEKIT_BROWSER_IDLE_TIMEOUT_MS: value }))
   })
 
   it('accepts bounded positive base-10 integers', () => {
