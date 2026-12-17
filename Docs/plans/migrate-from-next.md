@@ -1,6 +1,6 @@
 # Plan: migrar FrameKit de Next.js a Hono + Vite
 
-Estado: propuesta. Objetivo principal: **reducir la RAM del servidor** y, como
+Estado: propuesta, **en pausa** tras la Fase 0 (ver conclusiones). Objetivo principal: **reducir la RAM del servidor** y, como
 efecto secundario, acelerar el render de imágenes y el ciclo de desarrollo, sin
 perder fidelidad CSS (la captura sigue en Chromium).
 
@@ -60,6 +60,51 @@ API pública y pueden salir en 1.x.
   capturas, y 60 s después (cierre por inactividad).
 - Medir latencia p50/p95 de `POST` de render (1200×630 y una grande en tiles).
 - Guardar resultados en este documento.
+
+#### Resultados (2026-12-17, 12 núcleos, 16 GB, `node tooling/bench/render-memory.mjs`)
+
+PSS en MB del proceso `next-server` y de todos los procesos de Chromium.
+`main` = v1.0.1; rama = cierre de Chromium inactivo + `sharp.cache(false)`.
+
+| Escenario | p50 ms | Server main | Server rama | Chromium pico | Total final main | Total final rama |
+|---|---|---|---|---|---|---|
+| Reposo tras arrancar | — | 118 | 119 | 0 | 118 | 119 |
+| OG 1200×630 ×20 | ~600 | 385 | 350 | ~465 | 710 | 667 |
+| Instagram 1440×1440 ×20 | ~900 | 573 | 375 | ~540 | 890 | 694 |
+| Instagram ×20, 2 en paralelo | ~1550 | 572 | 391 | ~640 | 899 | 712 |
+| Efectos Full HD + foto 5 MB ×5 | ~3800 | 723 | 649 | ~1000 | 1047 | 937 |
+| Banner 7874×2362 + foto ×3 | ~16700 | 1134 | 1091 | ~1550 | 1372 | 1256 |
+| Infografía 1080×16000 ×3 | ~3600 | 1049 | 927 | ~1200 | 1105 | 1009 |
+| Póster 8192×8192 ×2 | ~19000 | 1155 | 1026 | ~1460 | 1487 | 1357 |
+| Banner + póster en paralelo | ~31500 | 1770 | 1672 | ~2430 | 1917 | 1829 |
+| Reposo 70 s después | — | 1584 | 1495 | 333 → **0** | 1913 | **1495** |
+
+Ráfaga de 6 con límite 2: 2 × 200 y 4 × 503 `render_capacity_exhausted` en ambas.
+La latencia no cambia entre `main` y la rama.
+
+Experimentos sobre la rama (reposo final del servidor):
+
+| Variante | Server en reposo final | Efecto en latencia |
+|---|---|---|
+| Rama | 1495 | — |
+| `MALLOC_ARENA_MAX=2` | 1245 | ninguno |
+| jemalloc (`LD_PRELOAD`, también heredado por Chromium) | 925 | paralelo extremo ×2 más lento; arranque 211 MB |
+| `--max-old-space-size=384` | 1366 | ×1.6–2 más lento |
+
+#### Conclusiones
+
+1. **Next en sí ocupa ~120 MB en reposo.** Migrar a Hono ahorraría del orden de
+   50–80 MB: menos que el criterio de abandono (100 MB).
+2. **La memoria está en la canalización de render dentro del proceso del
+   servidor**: Playwright (cliente en proceso, capturas en base64), buffers de
+   tiles y sharp/libvips. Es memoria nativa: limitar el heap de V8 no la baja, y
+   glibc no la devuelve al sistema.
+3. Chromium pesa ~330 MB en reposo y hasta ~2.4 GB en picos extremos; el cierre
+   por inactividad ya lo devuelve a 0.
+4. **Siguiente paso de mayor impacto**: mover Playwright + sharp a un proceso
+   hijo de render que se cierre junto con Chromium tras la inactividad. Eso
+   devolvería el reposo a ~120 MB tras cualquier carga, sin tocar Next ni la API
+   pública. La migración de Next queda en pausa hasta medir ese cambio.
 
 ### Fase 1 — Render sin navegación (1.x, no breaking)
 
