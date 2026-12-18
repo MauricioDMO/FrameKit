@@ -18,6 +18,7 @@ FrameKit publica un pequeño conjunto de puntos de entrada explícitos del paque
 - [API raíz de Studio](/es/users/reference/package-api/studio-root) — fábricas de documentos y páginas del lado del servidor para las rutas de Studio.
 - [API de desarrollo](/es/users/reference/package-api/dev) — utilidades avanzadas del lado del servidor para descubrimiento, generación de código y supervisión.
 - [API del servidor](/es/users/reference/package-api/server) — manejadores de Node.js y contratos de renderizado del lado del servidor.
+- [API MCP](/es/users/reference/package-api/mcp) — el manejador Model Context Protocol sin estado para agentes de IA.
 - [Hoja de estilos](/es/users/reference/styles-and-theming) — el punto de entrada CSS publicado.
 
 ## Restricciones del paquete

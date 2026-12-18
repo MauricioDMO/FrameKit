@@ -112,6 +112,7 @@ ejemplo bajo `src/templates/example/`. La forma canónica de las rutas contiene:
 
 - `src/app/[section]/[[...slug]]/page.tsx` para las secciones de Studio;
 - `src/app/api/framekit/[...action]/route.ts` para la API de FrameKit;
+- `src/app/api/mcp/route.ts` para el servidor MCP;
 - `src/app/framekit/render/[id]/page.tsx` para la representación privada;
 - `src/app/globals.css` y `src/app/layout.tsx`; y
 - `src/app/login/page.tsx` para la ruta pública de inicio de sesión.

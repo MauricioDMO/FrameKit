@@ -25,7 +25,7 @@ deployment responsibilities.
 
 When auth is enabled, the `framekit_session` cookie is `HttpOnly` and `SameSite=Lax`; production responses add `Secure`. Cookie-authenticated mutations require a same-origin `Origin`. The server verifies the current session, account activity, role, and token ownership rather than relying on whether Studio shows a control.
 
-When auth is enabled, Bearer authentication is accepted only by `POST /api/framekit/images/render`. The full API token is returned only when it is created. Later token lists and administrator views expose metadata and a short prefix, never the recoverable secret. An inactive token owner cannot authenticate an otherwise unrevoked token; reactivation makes it usable again. In open mode, no token is required or initialized.
+When auth is enabled, Bearer authentication is accepted only by `POST /api/framekit/images/render` and the MCP server at `/api/mcp`. The MCP server accepts no session cookie. The full API token is returned only when it is created. Later token lists and administrator views expose metadata and a short prefix, never the recoverable secret. An inactive token owner cannot authenticate an otherwise unrevoked token; reactivation makes it usable again. In open mode, no token is required or initialized.
 
 If an image request contains an `Authorization` header, it is authoritative. A malformed or invalid Bearer value returns `401` even when a valid session cookie is also present. Do not send both credentials as a fallback strategy.
 
@@ -50,6 +50,10 @@ An asset path or a client bundle can be public. Neither is a place for credentia
 ## Render isolation
 
 The image API validates its image-render configuration first, then authenticates before parsing input, looking up templates, fetching remote images, or reserving browser capacity. Each render uses a temporary job token for the private internal render page. The browser routing layer allows only the internal render origin and the expected render navigation, blocks unrelated navigation, and closes the page and context during cleanup. Do not publish the private render page as a separate public rendering API.
+
+## MCP server exposure
+
+When the project mounts `src/app/api/mcp/route.ts`, treat `/api/mcp` as the same exposure as the image render API. Its `preview_template` tool renders through the same queue, timeout, image host allowlist, and image input limits, so a caller can consume render capacity. In open mode the route needs no credential; with `FRAMEKIT_AUTH_ENABLED=true`, every request needs a valid API token as a Bearer credential, and a missing or invalid token returns `401` before the MCP server reads the request. FrameKit publishes no OAuth metadata for this route. Keep the token in the MCP client's local configuration or a server-side secret store, and remove the route if the deployment should not offer it. See the [MCP server reference](/en/users/reference/http-api/mcp).
 
 ## Development-only uploads
 

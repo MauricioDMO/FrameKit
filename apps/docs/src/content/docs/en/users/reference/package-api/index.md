@@ -18,6 +18,7 @@ FrameKit publishes a small set of explicit package entrypoints. Import only from
 - [Studio root API](/en/users/reference/package-api/studio-root) — server-side document and page factories for Studio routes.
 - [Development API](/en/users/reference/package-api/dev) — advanced server-side discovery, code generation, and watching utilities.
 - [Server API](/en/users/reference/package-api/server) — Node.js handlers and server-side rendering contracts.
+- [MCP API](/en/users/reference/package-api/mcp) — the stateless Model Context Protocol handler for AI agents.
 - [Stylesheet](/en/users/reference/package-api/styles) — the published CSS entrypoint.
 
 ## Package constraints

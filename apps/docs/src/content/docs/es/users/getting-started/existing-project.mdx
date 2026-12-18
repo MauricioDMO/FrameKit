@@ -137,7 +137,28 @@ FrameKit se puede añadir a una aplicación existente de Next.js con App Router 
    export default createRenderPage(RenderClient)
    ```
 
-6. **Genera el registro e inicia el desarrollo.**
+6. **Añade opcionalmente la ruta MCP.**
+
+   Añade esta ruta cuando los agentes de IA deban listar, validar y
+   previsualizar plantillas mediante el [servidor MCP](/es/users/guides/connect-mcp-clients).
+   Sigue la misma política de autenticación que la API de renderizado de
+   imágenes.
+
+   ```ts title="src/app/api/mcp/route.ts"
+   import { createFrameKitMcpHandler } from '@mauriciodmo/framekit/mcp'
+   import { templates } from '@framekit/generated/templates'
+
+   export const runtime = 'nodejs'
+   export const dynamic = 'force-dynamic'
+
+   const handler = createFrameKitMcpHandler(templates)
+
+   export const GET = handler
+   export const POST = handler
+   export const DELETE = handler
+   ```
+
+7. **Genera el registro e inicia el desarrollo.**
 
    <Tabs syncKey="package-manager">
      <TabItem label="pnpm">
