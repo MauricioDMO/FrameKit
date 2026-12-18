@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.1.0
+
+This release has no breaking changes. To update an existing project and add
+the MCP server, see the
+[v1.0.x to v1.1.0 upgrade guide](https://framekit.mauriciodmo.com/en/users/migrations/v10-to-v11).
+
 ### Added
 
 - Templates accept an optional `renderMode: 'static' | 'dynamic'` in
