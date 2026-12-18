@@ -62,6 +62,62 @@ escribas el secreto en un archivo de configuración versionado.
 
 ## 3. Configurar el cliente
 
+### Configuración de clientes generada
+
+Cuando creas un proyecto con `create-framekit`, su última pregunta te permite
+seleccionar OpenCode, Codex y Claude Code, o puedes indicar `--mcp` para
+elegirlos sin interacción. El creador escribe un archivo a nivel de proyecto por
+cada cliente seleccionado. Para añadir la misma configuración a un proyecto
+existente, crea el archivo de tu cliente en la raíz del proyecto:
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "framekit": {
+        "type": "remote",
+        "url": "http://localhost:3000/api/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:FRAMEKIT_TOKEN}"
+        }
+      }
+    }
+  }
+}
+```
+
+```toml title=".codex/config.toml"
+[mcp_servers.framekit]
+url = "http://localhost:3000/api/mcp"
+bearer_token_env_var = "FRAMEKIT_TOKEN"
+```
+
+```json title=".mcp.json"
+{
+  "mcpServers": {
+    "framekit": {
+      "type": "http",
+      "url": "http://localhost:3000/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${FRAMEKIT_TOKEN:-}"
+      }
+    }
+  }
+}
+```
+
+Cada archivo lee el token de `FRAMEKIT_TOKEN`. En modo abierto la variable
+puede quedar sin definir, porque el servidor ignora la cabecera; con
+`FRAMEKIT_AUTH_ENABLED=true`, expórtala con un token de API antes de iniciar el
+cliente. `oauth: false` evita que OpenCode intente un inicio de sesión OAuth que
+FrameKit no ofrece. Codex carga `.codex/config.toml` solo después de que
+confíes en el proyecto, y Claude Code pide aprobar la primera vez un servidor de
+`.mcp.json`. Si el proyecto se ejecuta en otro origen o puerto, cambia `url`.
+
+### Otros clientes
+
 En un cliente compatible con Streamable HTTP, añade una entrada de servidor que
 apunte a `<origin>/api/mcp`:
 
