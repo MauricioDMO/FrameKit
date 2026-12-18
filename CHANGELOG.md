@@ -82,6 +82,11 @@
   a small shared-memory segment.
 - The generated `.env.example` sets `FRAMEKIT_RENDER_TIMEOUT_MS=60000`, matching
   the default required by tiled captures, and lists the new render variables.
+- New projects use Next.js 16.5.3 instead of 16.3.5, which includes the
+  December 2026 Next.js security fixes. The supported `next` peer range is
+  still `>=16 <17`. `@mauriciodmo/framekit` now requires `sharp` `^0.35.6`, the
+  version Next.js 16.5 installs, so projects share one copy of its native
+  binary.
 
 ## 1.0.1
 
