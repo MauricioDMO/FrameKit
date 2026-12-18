@@ -169,7 +169,9 @@ efectos del cliente (`useEffect`, medición de layout), porque
 
 ### Fase 1 — Modo de render por plantilla (1.x, no breaking)
 
-Estado: **diseño decidido (2026-12-18), sin implementar.** Sustituye a la
+Estado: **implementada (2026-12-18)** con un cambio en el mecanismo de render
+en servidor; ver [Implementación realizada](#implementación-realizada). La
+decisión, el contrato y los errores de abajo se mantienen. Sustituye a la
 versión anterior de esta fase (render global con `renderToStaticMarkup` y
 `page.setContent`), que quedó desactualizada: las imágenes ya no viajan como
 `data:` y FrameKit no decidirá por su cuenta qué plantillas se renderizan en el
@@ -293,6 +295,90 @@ Incompatible (estas plantillas deben quedarse en `'dynamic'`):
   valor por defecto, contrato de `'static'` y tabla de casos incompatibles.
 - Skill `fk-templates` en `Docs/skills/`.
 - `CHANGELOG.md`: nueva opción, no breaking.
+
+#### Implementación realizada
+
+Los puntos 2–4 de la implementación prevista no eran viables y se cambiaron
+(decisión del 2026-12-18). La ruta `/api/framekit/*` de Next se compila en la
+capa de React Server Components: allí `react` es la versión de servidor que
+incluye Next, sin `useState` y con `useMemo` disponible solo durante un render
+RSC. Probado con una ruta temporal: `prerenderToNodeStream` funcionaba con
+componentes sin hooks, pero fallaba con `useMemo`, con `useState` y con el
+`QRCode` (`QRCodeSVG` usa `useMemo`). Cargar `react-dom` fuera del bundle no
+ayudaba, porque la plantilla sigue usando el React de Next.
+
+Lo implementado:
+
+1. `renderMode?: 'static' | 'dynamic'` en `TemplateDefinition` y en
+   `defineTemplate`; `validateTemplateDefinition` rechaza otros valores.
+2. **Render en servidor con Next.** `render-client.tsx` generado pasa a ser un
+   módulo de servidor que usa el nuevo `createServerRenderClient(templates,
+   BrowserRenderClient)` de `./server`; el cliente del navegador se genera en
+   `browser-render-client.tsx` (`'use client'`). En `/framekit/render/[id]`, una
+   plantilla `'static'` se renderiza ahí como Server Component dentro de
+   `<main data-framekit-render-state="ready" data-framekit-render-mode="static">`
+   y las demás pasan al cliente del navegador. El layout es el mismo, así que
+   `<html>`, `<body>` y las hojas de estilo coinciden sin copiarlos ni leer
+   manifests. `TemplateCanvas` se movió a `src/shared/` para que el servidor lo
+   use (el editor lo reexporta).
+3. **Sin JavaScript en la captura.** Con `renderMode: 'static'`,
+   `renderTemplateImage` bloquea los scripts dentro de Chromium
+   (`Network.setBlockedURLs` vía CDP) y en el manejador de rutas (por
+   `resourceType`). Los scripts en línea de React siguen ejecutándose, así que
+   Suspense en streaming se completa. Tras `load`, una única lectura exige el
+   marcador estático y rechaza los límites de Suspense fallidos (`<!--$!-->`) o
+   pendientes (`<!--$?-->`).
+4. **Errores sin fallback.** Si la plantilla lanza un error, la página responde
+   HTTP 500 y la API devuelve `500 render_failed`; Next deja el error con su
+   stack en el registro. `framekit check` renderiza cada plantilla `'static'`
+   con cada variante usando `prerenderToNodeStream` en Node e informa
+   `static render failed`.
+5. Se conservan `document.fonts.ready`, la decodificación de `<img>`, el
+   bloqueo de red, las franjas y `Server-Timing`. `createRenderPage` y la ruta
+   no cambian.
+
+Contrato real comprobado: `useState`/`useEffect` importados directamente en una
+plantilla ya rompían el build de Next en ambos modos (la ruta de imágenes carga
+las plantillas como RSC). Los componentes `'use client'` salen con su estado
+inicial y sin efectos; Suspense con `use(promise)` y los componentes `async`
+funcionan. El CSS importado por la propia plantilla no es un caso de este modo:
+el registro ya no puede importarlo en Node (`tsx`) en ningún modo.
+
+#### Resultados medidos (2026-12-18)
+
+**Píxeles.** Hash SHA-256 de los píxeles RAW, `'static'` frente a `'dynamic'`:
+idéntico en las 9 plantillas puras (4 de Studio, incluida `qr-framekit`;
+`example` del template de create-framekit en un consumidor generado desde los
+tarballs; las 4 del benchmark: efectos con y sin foto de entrada, banner
+7874×2362 con foto, póster 8192×8192 e infografía 1080×16000). Todas quedan en
+`'static'`.
+
+**Latencia, A/B en las mismas condiciones** (mismo build salvo `renderMode`,
+20 capturas secuenciales, mediana en ms; `capture` igual en ambos: 183 y 439):
+
+| Plantilla | Modo | load | ready | load + ready |
+|---|---|---|---|---|
+| OG 1200×630 | `'dynamic'` | 125 | 108 | 231 |
+| OG 1200×630 | `'static'` | 98 | 10 | 105 |
+| Instagram 1440×1440 | `'dynamic'` | 137 | 93 | 225 |
+| Instagram 1440×1440 | `'static'` | 80 | 22 | 95 |
+
+`load + ready` baja ~125–130 ms (−55 %), pero no llega al objetivo de <80 ms.
+En estático, `load` tiene dos grupos: ~45 ms o ~100 ms. En el lento, Chromium
+detiene el análisis del documento ~55 ms entre la llegada del CSS y
+`DOMContentLoaded`; el servidor responde el HTML en ~10 ms y los recursos en
+<1 ms (medido con curl). Queda por investigar; no depende de Node ni de la
+red. Bloquear los scripts dentro de Chromium eliminó otra espera de hasta
+~100 ms: el planificador de red retenía las peticiones de scripts async antes
+de abortarlas.
+
+`node tooling/bench/render-memory.mjs --skip-build` (todas las plantillas en
+`'static'`, sin cerrar Brave y con la máquina recién arrancada, que hacía
+`capture` un 25–30 % más lento que en la línea base): OG `load` 168 / `ready`
+21, Instagram 181 / 26; en los extremos `load` + `ready` fue 190 (efectos +
+foto), 280 (banner + foto), 137 (infografía), 70 (póster) y 94 (banner + póster
+en paralelo), siempre menos del 5 % de su captura. La memoria no cambia de forma apreciable: el servidor queda en
+~120 MB en reposo 70 s después y Chromium en 0.
 
 ### Fase 2 — Desacoplar Studio de Next (1.x, no breaking)
 
