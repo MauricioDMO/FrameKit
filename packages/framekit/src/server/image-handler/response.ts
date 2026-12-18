@@ -20,7 +20,7 @@ const statusByCode: Record<ImageRenderErrorCode, number> = {
   render_failed: 500
 }
 
-function safeFields (value: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+export function safeFields (value: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
   if (value === undefined) return undefined
 
   const fields: Record<string, unknown> = Object.create(null)

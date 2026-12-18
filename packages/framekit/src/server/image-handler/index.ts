@@ -6,13 +6,11 @@ import { readSessionCookie } from '@/server/access/http/session'
 import type { ImageRenderRuntimeConfig } from '@/server/config'
 import { parseImageRenderConfig } from '@/server/config'
 import type { TemplateRegistryEntry } from '@/types'
-import type { RenderInputImages } from '@/server/image-input'
-import { renderTemplateImage, type RenderTimings } from '@/server/render-image'
 import { readJsonBody } from '@/server/request-body'
 import { failure } from './errors'
-import { awaitWithAbort, createRequestDeadline, normalizeFailure, throwIfAborted } from './request-deadline'
+import { createRequestDeadline, normalizeFailure } from './request-deadline'
 import { parseImageRequest } from './parse-request'
-import { loadDefinition, resolveRenderPayload } from './render-payload'
+import { renderTemplateRequest } from './render-request'
 import { errorResponse, successResponse } from './response'
 
 function readBearerCredential (authorization: string | null): string | undefined {
@@ -48,34 +46,15 @@ function createStudioImageHandlerInternal (
       return errorResponse(failure('api_not_configured', error))
     }
 
-    const deadline = createRequestDeadline(request, config.renderTimeoutMs)
+    const deadline = createRequestDeadline(request.signal, config.renderTimeoutMs)
     try {
       if (authenticationEnabled && !authenticateStudioImageRequest(request, env)) {
         return errorResponse(failure('unauthorized'))
       }
 
       const requestData = parseImageRequest(await readJsonBody(request, deadline.signal))
-      throwIfAborted(deadline)
-
-      const entry = templates.find((candidate) => candidate.slug === requestData.template)
-      if (entry === undefined) throw failure('template_not_found')
-
-      const definition = await loadDefinition(entry, deadline.signal)
-      const inputImages: RenderInputImages = new Map()
-      const payload = await resolveRenderPayload({
-        entry,
-        definition,
-        request: requestData,
-        config,
-        deadline,
-        inputImages
-      })
-      throwIfAborted(deadline)
-
-      const timings: RenderTimings = {}
-      const bytes = await awaitWithAbort(() => renderTemplateImage({ payload, config, signal: deadline.signal, inputImages, timings }), deadline.signal)
-      throwIfAborted(deadline)
-      return successResponse(entry.slug, bytes, timings)
+      const { slug, bytes, timings } = await renderTemplateRequest({ templates, request: requestData, config, deadline })
+      return successResponse(slug, bytes, timings)
     } catch (error) {
       return errorResponse(normalizeFailure(error, deadline))
     } finally {

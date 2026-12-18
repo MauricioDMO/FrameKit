@@ -84,6 +84,24 @@ for this mode when bootstrapping the first administrator. Any configured value
 must be exactly `true` or `false`. `NODE_ENV`, credentials, and SQLite do not
 enable authentication.
 
+To let agents inspect templates and preview renders, optionally add the MCP
+server at `src/app/api/mcp/route.ts`. It follows the same authentication policy
+as image rendering; see the `fk-render` skill for client setup.
+
+```ts
+import { createFrameKitMcpHandler } from '@mauriciodmo/framekit/mcp'
+import { templates } from '@framekit/generated/templates'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+const handler = createFrameKitMcpHandler(templates)
+
+export const GET = handler
+export const POST = handler
+export const DELETE = handler
+```
+
 Run `pnpm framekit generate`. It writes the source-side registry to
 `src/generated/framekit/templates.ts`; its entries contain `slug`, `segments`,
 validated metadata, dimensions, variants, declaration-ordered variant keys,

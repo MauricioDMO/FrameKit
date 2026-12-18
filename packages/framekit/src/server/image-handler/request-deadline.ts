@@ -7,13 +7,13 @@ export interface RequestDeadline {
   cleanup: () => void
 }
 
-export function createRequestDeadline (request: Request, timeoutMs: number): RequestDeadline {
+export function createRequestDeadline (parentSignal: AbortSignal, timeoutMs: number): RequestDeadline {
   const controller = new AbortController()
   let timeoutError: ImageRenderError | undefined
-  const onRequestAbort = () => controller.abort(request.signal.reason)
+  const onRequestAbort = () => controller.abort(parentSignal.reason)
 
-  if (request.signal.aborted) onRequestAbort()
-  else request.signal.addEventListener('abort', onRequestAbort, { once: true })
+  if (parentSignal.aborted) onRequestAbort()
+  else parentSignal.addEventListener('abort', onRequestAbort, { once: true })
 
   const timer = setTimeout(() => {
     timeoutError = failure('render_timeout')
@@ -25,7 +25,7 @@ export function createRequestDeadline (request: Request, timeoutMs: number): Req
     get timeoutError () { return timeoutError },
     cleanup: () => {
       clearTimeout(timer)
-      request.signal.removeEventListener('abort', onRequestAbort)
+      parentSignal.removeEventListener('abort', onRequestAbort)
     }
   }
 }
