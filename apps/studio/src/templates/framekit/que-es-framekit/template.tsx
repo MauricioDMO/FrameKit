@@ -9,6 +9,7 @@ export default defineTemplate({
   },
   width: 1440,
   height: 1440,
+  renderMode: 'static',
   fields: {
     eyebrow: field.text({ label: 'Etiqueta', placeholder: 'NUEVO / FRAMEKIT' }),
     title: field.text({ label: 'Título', placeholder: 'Diseña imágenes desde React' }),

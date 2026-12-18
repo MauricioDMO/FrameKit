@@ -10,6 +10,7 @@ export default defineTemplate({
   },
   width: 1920,
   height: 1080,
+  renderMode: 'static',
   fields: {
     title: field.text({ label: 'Título' }),
     backgroundImage: field.image({ label: 'Imagen', scope: 'common' })

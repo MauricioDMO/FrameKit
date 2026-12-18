@@ -10,6 +10,7 @@ export default defineTemplate({
   },
   width: 1080,
   height: 16000,
+  renderMode: 'static',
   fields: {
     title: field.text({ label: 'Título' }),
     accentColor: field.color({ label: 'Acento', defaultValue: '#c8f7d9' })

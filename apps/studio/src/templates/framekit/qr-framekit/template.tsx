@@ -12,6 +12,7 @@ export default defineTemplate({
   },
   width: 1200,
   height: 1200,
+  renderMode: 'static',
   fields: {
     website: field.text({
       label: 'URL del sitio',

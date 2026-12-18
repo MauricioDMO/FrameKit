@@ -10,6 +10,7 @@ export default defineTemplate({
   },
   width: 8192,
   height: 8192,
+  renderMode: 'static',
   fields: {
     title: field.text({ label: 'Título' })
   },
