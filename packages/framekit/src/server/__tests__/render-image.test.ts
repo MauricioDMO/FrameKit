@@ -108,6 +108,41 @@ describe('renderTemplateImage', () => {
     expect(context.cdp.send).toHaveBeenCalledWith('Page.captureScreenshot', expect.objectContaining({ optimizeForSpeed: true }))
   })
 
+  it('captures a preview region as one scaled JPEG with the same layout context as a full render', async () => {
+    const { page } = fakePage()
+    page.evaluate.mockImplementation(async (_callback?: unknown, position?: unknown) => position)
+    const context = fakeContext(page)
+    const jpeg = await sharp({ create: { width: 200, height: 100, channels: 3, background: 'red' } }).jpeg().toBuffer()
+    context.cdp.send.mockResolvedValue({ data: jpeg.toString('base64') })
+    mocks.createContext.mockResolvedValue(context)
+    const poster = { ...payload, width: 8192, height: 8192 }
+
+    const bytes = await renderTemplateImage({
+      payload: poster,
+      config,
+      preview: { scale: 0.5, region: { x: 7000, y: 7600, width: 400, height: 200 } }
+    })
+
+    expect(bytes).toEqual(jpeg)
+    expect(mocks.createContext).toHaveBeenCalledWith(poster, config.renderTimeoutMs)
+    expect(context.cdp.send).toHaveBeenCalledOnce()
+    expect(context.cdp.send).toHaveBeenCalledWith('Page.captureScreenshot', expect.objectContaining({
+      format: 'jpeg',
+      quality: 70,
+      clip: { x: 7000, y: 7600, width: 400, height: 200, scale: 0.5 },
+      captureBeyondViewport: true
+    }))
+  })
+
+  it.each([
+    ['a zero scale', { scale: 0 }],
+    ['an upscale', { scale: 2 }],
+    ['a region outside the canvas', { scale: 1, region: { x: 1000, y: 0, width: 300, height: 100 } }]
+  ])('rejects %s before opening the browser', async (_name, preview) => {
+    await expect(renderTemplateImage({ payload, config, preview })).rejects.toMatchObject({ code: 'render_failed' })
+    expect(mocks.createContext).not.toHaveBeenCalled()
+  })
+
   it('scopes the token to the exact main-document GET and blocks external requests', async () => {
     const { page, frame } = fakePage()
     const context = fakeContext(page)

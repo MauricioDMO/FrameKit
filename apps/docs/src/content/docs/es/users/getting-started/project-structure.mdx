@@ -18,6 +18,7 @@ import { FileTree } from '@astrojs/starlight/components';
     - app/
       - `[section]/[[...slug]]/page.tsx`
       - `api/framekit/[...action]/route.ts`
+      - `api/mcp/route.ts`
       - `framekit/render/[id]/page.tsx`
       - globals.css
       - layout.tsx
@@ -54,7 +55,7 @@ El creador elimina `pnpm-workspace.yaml` cuando se selecciona npm.
 - `src/templates/` contiene las plantillas detectables.
 - `src/brand/` es opcional y contiene componentes de marca reutilizables.
 - `src/profile.ts` contiene información pública opcional que las plantillas pueden usar.
-- `src/app/` conecta la estructura de la aplicación, Studio, inicio de sesión, API, ruta de renderizado y estilos globales.
+- `src/app/` conecta la estructura de la aplicación, Studio, inicio de sesión, API, servidor MCP, ruta de renderizado y estilos globales.
 - `next.config.ts` envuelve Next.js con `withFrameKit()`.
 - `.env.example` documenta las variables de ejecución sin guardar secretos.
 

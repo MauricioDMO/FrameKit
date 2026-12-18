@@ -67,6 +67,50 @@ function isPng (bytes: Buffer): boolean {
   return bytes.length >= pngSignature.length && pngSignature.every((byte, index) => bytes[index] === byte)
 }
 
+function isJpeg (bytes: Buffer): boolean {
+  return bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8
+}
+
+export interface RenderRegion {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * Low-resolution JPEG capture in one screenshot: Chromium rasterizes the clip at `scale`, so cost
+ * and memory follow the output size instead of the canvas size. The layout viewport is the same as
+ * a full render, so the preview matches the exported composition.
+ */
+export interface RenderPreviewOptions {
+  /** Output pixels per template pixel, in (0, 1]. */
+  scale: number
+  /** Area of the canvas to capture, in template pixels; defaults to the whole canvas. */
+  region?: RenderRegion
+  /** JPEG quality from 1 to 100; defaults to 70. */
+  quality?: number
+}
+
+function isRegionInside (region: RenderRegion, width: number, height: number): boolean {
+  return [region.x, region.y, region.width, region.height].every(Number.isSafeInteger) &&
+    region.x >= 0 && region.y >= 0 && region.width >= 1 && region.height >= 1 &&
+    region.x + region.width <= width && region.y + region.height <= height
+}
+
+function resolvePreview (preview: RenderPreviewOptions, width: number, height: number): Required<RenderPreviewOptions> {
+  const region = preview.region ?? { x: 0, y: 0, width, height }
+  const quality = preview.quality ?? 70
+  if (
+    !(preview.scale > 0 && preview.scale <= 1) ||
+    !isRegionInside(region, width, height) ||
+    !(Number.isInteger(quality) && quality >= 1 && quality <= 100)
+  ) {
+    throw failure('Invalid preview options')
+  }
+  return { scale: preview.scale, region, quality }
+}
+
 export async function renderTemplateImage (options: {
   payload: ResolvedRenderPayload
   config: ImageRenderRuntimeConfig
@@ -80,8 +124,13 @@ export async function renderTemplateImage (options: {
    * (see `createServerRenderClient`) and blocks every script it references. Defaults to `'dynamic'`.
    */
   renderMode?: TemplateRenderMode
+  /** Returns a scaled-down JPEG instead of the full-resolution PNG. */
+  preview?: RenderPreviewOptions
 }): Promise<Buffer> {
   const staticRender = options.renderMode === 'static'
+  const { width, height } = options.payload
+  const preview = options.preview === undefined ? undefined : resolvePreview(options.preview, width, height)
+
   let release: (() => void) | undefined
   let job: ReturnType<typeof createRenderJob> | undefined
   let renderUrl: string | undefined
@@ -264,7 +313,29 @@ export async function renderTemplateImage (options: {
     if (viewport === null) throw failure('Render viewport is missing')
     endPhase('settle')
 
-    const { width, height } = options.payload
+    if (preview !== undefined) {
+      const region = preview.region
+      const cdp = await wait(context.newCDPSession(page))
+      const origin = await wait(page.evaluate(({ x, y }) => {
+        const root = document.querySelector('[data-framekit-render-root]')
+        if (!root) throw new Error('Render root is missing')
+        const rect = root.getBoundingClientRect()
+        return { x: rect.left + window.scrollX + x, y: rect.top + window.scrollY + y }
+      }, { x: region.x, y: region.y }))
+      // A scaled clip beyond the viewport is rasterized once at output size: no tiles, no full-size bitmap.
+      const { data } = await wait(cdp.send('Page.captureScreenshot', {
+        format: 'jpeg',
+        quality: preview.quality,
+        clip: { ...origin, width: region.width, height: region.height, scale: preview.scale },
+        captureBeyondViewport: true,
+        optimizeForSpeed: true
+      }))
+      const bytes = Buffer.from(data, 'base64')
+      if (!isJpeg(bytes)) throw failure('Render screenshot is not a JPEG')
+      endPhase('capture')
+      return bytes
+    }
+
     if (width === viewport.width && height === viewport.height) {
       const bytes = Buffer.from(await wait(root.screenshot({ type: 'png' })))
       if (!isPng(bytes)) throw failure('Render screenshot is not a PNG')

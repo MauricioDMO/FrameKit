@@ -47,7 +47,7 @@ export default [
     rules: { 'no-restricted-imports': studioRootAdapterImportBoundary }
   },
   {
-    files: ['src/server.ts', 'src/server/**/*.{ts,tsx}'],
+    files: ['src/server.ts', 'src/server/**/*.{ts,tsx}', 'src/mcp.ts', 'src/mcp/**/*.{ts,tsx}'],
     rules: { 'no-restricted-imports': serverImportBoundary }
   },
   {

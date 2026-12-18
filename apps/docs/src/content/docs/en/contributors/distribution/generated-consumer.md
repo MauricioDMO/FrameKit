@@ -106,6 +106,7 @@ example under `src/templates/example/`. The canonical route shape contains:
 
 - `src/app/[section]/[[...slug]]/page.tsx` for Studio sections;
 - `src/app/api/framekit/[...action]/route.ts` for the FrameKit API;
+- `src/app/api/mcp/route.ts` for the MCP server;
 - `src/app/framekit/render/[id]/page.tsx` for private rendering;
 - `src/app/globals.css` and `src/app/layout.tsx`; and
 - `src/app/login/page.tsx` for the public login route.

@@ -11,6 +11,8 @@ FrameKit exposes a Node.js HTTP handler for optional Studio access and synchrono
 
 The dispatcher exposes only the routes documented in this section. `POST /api/framekit/images/render` is the image endpoint in both modes. The other routes manage the Studio session, account, API tokens, and users only when `FRAMEKIT_AUTH_ENABLED=true`; in open mode they return `404 not_found`.
 
+A separate route at `/api/mcp`, mounted with `createFrameKitMcpHandler`, serves the [MCP server](/en/users/reference/http-api/mcp) for AI agents. It follows the image endpoint's authentication policy but accepts only Bearer tokens.
+
 ## Choose a reference
 
 <CardGrid>
@@ -22,6 +24,7 @@ The dispatcher exposes only the routes documented in this section. `POST /api/fr
   <LinkCard title="Image render API" href="/en/users/reference/http-api/image-render" description="Endpoint, authentication, and the PNG response." />
   <LinkCard title="Image inputs" href="/en/users/reference/http-api/image-inputs" description="Template data and supported image sources." />
   <LinkCard title="Image API errors" href="/en/users/reference/http-api/errors" description="Stable image-render status and error codes." />
+  <LinkCard title="MCP server" href="/en/users/reference/http-api/mcp" description="The /api/mcp endpoint, its authentication, and its tools." />
 </CardGrid>
 
 ## Common response rules
@@ -33,7 +36,7 @@ The API is synchronous. In authenticated mode, a render request is authenticated
 ## Security boundary
 
 The session cookie is for same-origin Studio access when authentication is
-enabled. A Bearer API token is accepted only by the image render endpoint and
-only in authenticated mode. In open mode the image endpoint needs no
+enabled. A Bearer API token is accepted only by the image render endpoint and the
+MCP server, and only in authenticated mode. In open mode neither needs a
 credential. Do not put a token in a URL, browser bundle, rendered DOM, or
 client-side code. Read [Security and reverse proxies](/en/users/deployment/security-and-reverse-proxies) before exposing the handler publicly.

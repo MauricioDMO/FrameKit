@@ -96,3 +96,13 @@ Treat `render_capacity_exhausted` as a bounded retry condition, correct `invalid
 If a declared image field receives an HTTPS URL, add only its exact hostname to `FRAMEKIT_ALLOWED_IMAGE_HOSTS`. FrameKit fetches the raster image from Node, validates its MIME type and signature, and prepares it before Chromium renders. HTTP, IP literals, credentials, explicit non-default ports, SVG, unsafe redirects, and hosts outside the allowlist are rejected. `https://host:443` is normalized and accepted as HTTPS without a port.
 
 Prefer root-relative project assets when the image is already part of the generated application. Neither public assets nor client bundles should contain the API token.
+
+## Render from a script or an agent
+
+Generated projects include the `fk-render` agent skill. Its script posts a render request and saves the PNG without extra dependencies:
+
+```bash
+node .agents/skills/fk-render/scripts/render.mjs example --data '{"title":"Launch"}' --out example.png
+```
+
+It reads `FRAMEKIT_ORIGIN` (default `http://localhost:3000`) and `FRAMEKIT_TOKEN`, and also accepts `--variant`, `--data-file`, `--image field=path`, and `--origin`. To let an AI agent discover templates, validate data, and preview results before rendering, see [Connect MCP clients](/en/users/guides/connect-mcp-clients).

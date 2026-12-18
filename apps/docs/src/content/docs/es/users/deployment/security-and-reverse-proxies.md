@@ -27,7 +27,7 @@ Las cargas de desarrollo siguen protegidas por el mismo origen.
 
 Cuando la autenticación está activada, la cookie `framekit_session` es `HttpOnly` y `SameSite=Lax`; las respuestas de producción añaden `Secure`. Las mutaciones autenticadas mediante cookie requieren un `Origin` del mismo origen. El servidor verifica la sesión actual, la actividad de la cuenta, el rol y la propiedad del token, en lugar de basarse en si Studio muestra un control.
 
-Con la autenticación activada, Bearer solo se acepta en `POST /api/framekit/images/render`. El token de API completo se devuelve únicamente al crearlo. Las listas posteriores de tokens y las vistas de administrador muestran metadatos y un prefijo corto, nunca el secreto recuperable. El propietario inactivo de un token no puede autenticarse con un token que no se haya revocado; al reactivar al propietario, vuelve a estar disponible.
+Con la autenticación activada, Bearer solo se acepta en `POST /api/framekit/images/render` y en el servidor MCP de `/api/mcp`. El servidor MCP no acepta cookies de sesión. El token de API completo se devuelve únicamente al crearlo. Las listas posteriores de tokens y las vistas de administrador muestran metadatos y un prefijo corto, nunca el secreto recuperable. El propietario inactivo de un token no puede autenticarse con un token que no se haya revocado; al reactivar al propietario, vuelve a estar disponible.
 
 Si una solicitud de imagen contiene una cabecera `Authorization`, esta tiene prioridad. Un valor Bearer mal formado o no válido devuelve `401` incluso cuando también está presente una cookie de sesión válida. No envíes ambas credenciales como estrategia alternativa.
 
@@ -52,6 +52,10 @@ Una ruta de un recurso o un bundle del cliente pueden ser públicos. Ninguno es 
 ## Aislamiento del renderizado
 
 La API de imágenes valida primero la configuración de renderizado y después autentica cuando la autenticación está activada, antes de analizar la entrada, buscar plantillas, obtener imágenes remotas o reservar capacidad del navegador. En modo abierto omite la comprobación de credenciales, pero conserva el resto de las defensas. Cada renderizado usa un token de trabajo temporal para la página privada de renderizado interno. La capa de enrutamiento del navegador permite solicitudes HTTP(S) únicamente al origen de renderizado interno, recursos mediante data URL y el WebSocket HMR local durante el desarrollo; la navegación principal solo puede ser la navegación de renderizado esperada y las navegaciones no relacionadas se bloquean. La página y el contexto se cierran durante la limpieza. No publiques la página privada de renderizado como una API pública de renderizado independiente.
+
+## Exposición del servidor MCP
+
+Cuando el proyecto monta `src/app/api/mcp/route.ts`, trata `/api/mcp` con la misma exposición que la API de renderizado de imágenes. Su herramienta `preview_template` renderiza con la misma cola, el mismo tiempo de espera, la misma lista de hosts de imagen permitidos y los mismos límites de entrada de imágenes, por lo que quien llama puede consumir capacidad de renderizado. En modo abierto la ruta no necesita credenciales; con `FRAMEKIT_AUTH_ENABLED=true`, cada solicitud necesita un token de API válido como credencial Bearer, y un token ausente o no válido devuelve `401` antes de que el servidor MCP lea la solicitud. FrameKit no publica metadatos OAuth para esta ruta. Guarda el token en la configuración local del cliente MCP o en un almacén de secretos del servidor, y elimina la ruta si el despliegue no debe ofrecerla. Consulta la [referencia del servidor MCP](/es/users/reference/http-api/mcp).
 
 ## Cargas solo para desarrollo
 

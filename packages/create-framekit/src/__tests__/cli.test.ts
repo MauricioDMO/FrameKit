@@ -37,6 +37,7 @@ describe('create-framekit project helpers', () => {
     expect((await readdir(path.join(destination, '.agents', 'skills'))).sort()).toEqual([
       'fk-brand',
       'fk-design',
+      'fk-render',
       'fk-setup',
       'fk-studio',
       'fk-templates'
@@ -72,6 +73,7 @@ describe('create-framekit project helpers', () => {
       'custom-skill',
       'fk-brand',
       'fk-design',
+      'fk-render',
       'fk-setup',
       'fk-studio',
       'fk-templates'

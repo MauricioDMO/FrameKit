@@ -121,6 +121,11 @@ export default defineConfig({
                             translations: { es: 'Renderizar imágenes con la API' },
                         },
                         {
+                            slug: 'users/guides/connect-mcp-clients',
+                            label: 'Connect MCP clients',
+                            translations: { es: 'Conectar clientes MCP' },
+                        },
+                        {
                             label: 'HTTP API',
                             translations: { es: 'API HTTP' },
                             items: [{ autogenerate: { directory: 'users/reference/http-api' } }],
