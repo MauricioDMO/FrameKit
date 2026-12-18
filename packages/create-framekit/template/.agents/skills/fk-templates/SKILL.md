@@ -39,7 +39,7 @@ simple request instead of adding fields, variants, or abstractions for later.
 2. Choose dimensions, then create a lowercase kebab-case directory. Use [social sizes](references/social-media-sizes.md) for social formats.
 3. Decide what users edit. Keep fixed branding and layout out of fields. Read [Template Fields](references/fields.md) and [Image Fields](references/image-fields.md).
 4. Start with one inline `template.tsx` using `defineTemplate`, including required `meta.title`, dimensions, fields, at least one content variant, and `render`.
-5. Build from the render props `data`, `assets`, `variant`, `width`, and `height`. Use Tailwind classes for static styling; reserve inline styles for runtime values and computed dimensions.
+5. Build from the render props `data`, `assets`, `variant`, `width`, and `height`. Use Tailwind classes for static styling; reserve inline styles for runtime values and computed dimensions. Do not use viewport-relative measurements (see Template rules).
 6. Run `framekit check`; for visual work, inspect Studio with `framekit dev` and export PNG when appearance matters.
 
 `framekit dev` generates the canonical `templates` registry before starting Studio
@@ -55,6 +55,7 @@ second registry.
 - Every `defineTemplate` requires `meta` with a non-empty `title`, for example `meta: { title: 'Social card' }`.
 - `Markdown` is opt-in; see [FrameKit Markdown](references/markdown.md).
 - Use the installed icon libraries; see [Iconography](references/icons.md).
+- Do not use viewport-relative measurements: `vh`, `vw`, `dvh`, `svh`, `lvh`, `vmin`, `vmax`, `h-screen`, `min-h-screen`, `w-screen`, `position: fixed`, `bg-fixed`, or `window.innerWidth`/`innerHeight`. The viewport never matches the canvas reliably: Studio previews in the editor window, and exports above 4 megapixels (for example 3840×2160) are captured in strips, so `100vh` measures a strip and fixed elements repeat. Size from `width`/`height`, canvas percentages, or fixed pixels.
 - Template paths must use lowercase kebab-case. Directories beginning with `.` or `_` are ignored; directories without `template.tsx` may contain deeper templates.
 
 ## Larger templates

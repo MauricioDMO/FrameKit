@@ -7,7 +7,7 @@ import { build, start } from './production'
 import { check } from './check'
 import { dev } from './dev'
 import { generate } from './generate'
-import { lacksRenderMemoryEnv, withRenderMemoryEnv } from './render-memory-env'
+import { shouldRelaunchWithRenderMemoryEnv, withRenderMemoryEnv } from './render-memory-env'
 import { runChild } from './run-child'
 import { assertSupportedRuntime } from './runtime'
 
@@ -40,7 +40,7 @@ async function main (): Promise<void> {
       return
     case 'dev':
       // The dev server renders in this process, so relaunch it once with the allocator tuning.
-      if (lacksRenderMemoryEnv(process.env)) {
+      if (shouldRelaunchWithRenderMemoryEnv({ env: process.env })) {
         process.exitCode = await runChild(process.argv[1], process.argv.slice(2), projectRoot, withRenderMemoryEnv(process.env), process.execArgv)
         return
       }

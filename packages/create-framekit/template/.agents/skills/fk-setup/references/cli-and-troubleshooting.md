@@ -18,8 +18,10 @@ defaults to `3000` and must be 1-65535.
 `MALLOC_ARENA_MAX=2`, `MALLOC_MMAP_THRESHOLD_=131072`, and
 `MALLOC_TRIM_THRESHOLD_=131072` so large render buffers return to the operating
 system; values already in the environment win. glibc reads them only at process
-start, so `dev` relaunches itself once when any is missing. Non-glibc
-allocators (musl/Alpine) ignore them.
+start, so on Linux with glibc `dev` relaunches itself once when any is missing
+(a small parent forwards Ctrl+C and the exit code). It does not relaunch on
+macOS, Windows, or musl/Alpine, which ignore the variables, nor with an attached
+debugger (`--inspect`), so breakpoints stay in the process that runs the app.
 
 ## Render capacity and memory
 

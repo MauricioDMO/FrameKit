@@ -57,7 +57,7 @@ The image handler parses its render configuration when it handles an image reque
 | `MALLOC_MMAP_THRESHOLD_` | `131072` |
 | `MALLOC_TRIM_THRESHOLD_` | `131072` |
 
-Values already present in the environment take precedence. glibc reads them only when a process starts, so `framekit dev` relaunches itself once with them when any is missing. Allocators other than glibc, such as musl on Alpine, ignore them.
+Values already present in the environment take precedence. glibc reads them only when a process starts, so on Linux with glibc `framekit dev` relaunches itself once with them when any is missing: a small parent process forwards `Ctrl+C` and the exit code to the dev server child. It does not relaunch on macOS, Windows, or musl-based Linux such as Alpine, whose allocators ignore these variables, nor while a debugger is attached (`--inspect`), so breakpoints keep hitting the process that runs the app.
 
 In open mode, image rendering needs no credential but retains all renderer
 defenses. Development uploads remain same-origin protected; authentication adds

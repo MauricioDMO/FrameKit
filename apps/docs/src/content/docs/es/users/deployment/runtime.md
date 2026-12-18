@@ -57,7 +57,7 @@ El controlador de imágenes analiza su configuración de renderizado cuando gest
 | `MALLOC_MMAP_THRESHOLD_` | `131072` |
 | `MALLOC_TRIM_THRESHOLD_` | `131072` |
 
-Los valores que ya existen en el entorno tienen prioridad. glibc solo los lee al iniciar un proceso, por lo que `framekit dev` se relanza una vez con ellos si falta alguno. Los asignadores distintos de glibc, como musl en Alpine, los ignoran.
+Los valores que ya existen en el entorno tienen prioridad. glibc solo los lee al iniciar un proceso, por lo que en Linux con glibc `framekit dev` se relanza una vez con ellos si falta alguno: un proceso padre pequeño reenvía `Ctrl+C` y el código de salida al hijo que ejecuta el servidor de desarrollo. No se relanza en macOS, Windows ni en Linux con musl como Alpine, cuyos asignadores ignoran estas variables, ni con un depurador conectado (`--inspect`), para que los breakpoints sigan llegando al proceso que ejecuta la app.
 
 ## Modos de autenticación
 
