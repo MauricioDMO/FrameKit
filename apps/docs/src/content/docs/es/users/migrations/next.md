@@ -2,7 +2,7 @@
 title: Migración al contrato actual
 description: Lista de comprobación para actualizar plantillas, salida generada, persistencia, acceso y exportación del lado del servidor al contrato actual de FrameKit.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 Usa esta lista de comprobación para un proyecto existente. Describe el contrato implementado por el paquete y la plantilla generada actuales; no selecciona una versión de lanzamiento.
