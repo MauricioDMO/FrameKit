@@ -95,7 +95,8 @@ open mode it does not require a credential. It then parses the render request, l
 prepares field data and image inputs, resolves the canonical template data, and
 calls `renderTemplateImage`.
 
-`renderTemplateImage` reserves bounded render capacity, creates an in-memory
+`renderTemplateImage` reserves bounded render capacity (waiting in a bounded FIFO
+queue when every slot is busy), creates an in-memory
 render job with a short-lived identifier and token, opens a headless Chromium
 context at the template dimensions, and navigates only to the private render
 route. The route accepts the job token in
@@ -103,6 +104,14 @@ route. The route accepts the job token in
 generated client. Chromium waits for the ready marker and image decoding before
 capturing one PNG root. The job, page, context, and capacity lease are cleaned
 up afterward.
+
+Uploaded and remote image inputs are kept as bytes in a per-request map and the
+payload references them with `/framekit/render-input/<n>` paths. The Playwright
+route handler answers those paths from memory, so base64 image data never
+travels through the render job, the RSC payload, the HTML, or the page's
+JavaScript. Each phase's duration is returned in the `Server-Timing` header.
+After the configured idle period the browser closes and the server forces a
+garbage collection.
 
 The image response is `image/png` with no-store behavior. Remote image inputs
 are prepared and constrained before Chromium loads them. See [image rendering](/en/users/reference/http-api/image-render)

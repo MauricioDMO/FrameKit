@@ -284,8 +284,10 @@ async function assertGeneratedBindings(consumerRoot) {
   const studioClient = path.join(generatedRoot, 'studio-client.tsx')
   const renderClient = path.join(generatedRoot, 'render-client.tsx')
   assert((await readFile(studioClient, 'utf8')).includes("import { FrameKitStudio } from '@mauriciodmo/framekit/studio'"), 'generated StudioClient has an unexpected import graph')
-  assert((await readFile(renderClient, 'utf8')).includes("import { createRenderClient } from '@mauriciodmo/framekit/client'"), 'generated RenderClient has an unexpected import graph')
-  console.log('[PASS] consumer generation recreated studio-client.tsx and render-client.tsx')
+  const browserRenderClient = path.join(generatedRoot, 'browser-render-client.tsx')
+  assert((await readFile(renderClient, 'utf8')).includes("import { createServerRenderClient } from '@mauriciodmo/framekit/server'"), 'generated RenderClient has an unexpected import graph')
+  assert((await readFile(browserRenderClient, 'utf8')).includes("import { createRenderClient } from '@mauriciodmo/framekit/client'"), 'generated BrowserRenderClient has an unexpected import graph')
+  console.log('[PASS] consumer generation recreated studio-client.tsx, render-client.tsx and browser-render-client.tsx')
 }
 
 async function assertProductionRenderRoute(consumerRoot) {

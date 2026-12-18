@@ -63,7 +63,10 @@ Cache-Control: no-store
 Content-Disposition: inline; filename="example.png"
 Content-Length: <PNG byte length>
 X-Content-Type-Options: nosniff
+Server-Timing: queue;dur=0, browser;dur=30, load;dur=140, ready;dur=80, settle;dur=120, capture;dur=200
 ```
+
+`Server-Timing` reports milliseconds per render phase: waiting for a slot (`queue`), opening the browser context (`browser`), loading the render page (`load`), the template becoming ready (`ready`), fonts, images, and layout settling (`settle`), the screenshot (`capture`), and, for tiled captures, joining and encoding the tiles (`encode`). Treat it as diagnostic information; phases may be added.
 
 The filename replaces `/` in a template slug with `-`. The response is always PNG in the current contract. There is no format, DPI, or asynchronous job parameter.
 

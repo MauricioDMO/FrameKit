@@ -94,7 +94,7 @@ consumidor generado por el creador.
 | --- | --- |
 | `create-framekit ... -n` | El creador puede copiar la plantilla distribuida en un directorio nuevo e independiente. Antes de la generación, el consumidor no tiene dependencias instaladas ni bindings de FrameKit generados. |
 | `npm install` | Las dependencias declaradas del proyecto generado se resuelven desde el registro de paquetes seleccionado o desde el artefacto local. |
-| `framekit generate` | El código fuente bajo `src/templates/` y `src/brand/` puede producir `src/generated/framekit/templates.ts`, `brands.ts`, `studio-client.tsx` y `render-client.tsx`, además de copiar los recursos de las plantillas bajo `public/framekit/templates/`. |
+| `framekit generate` | El código fuente bajo `src/templates/` y `src/brand/` puede producir `src/generated/framekit/templates.ts`, `brands.ts`, `studio-client.tsx`, `render-client.tsx` y `browser-render-client.tsx`, además de copiar los recursos de las plantillas bajo `public/framekit/templates/`. |
 | `framekit check` | La generación se ejecuta primero y después se valida cada definición de plantilla y variante de contenido descubierta. El comprobador temporal bajo `.framekit/` se elimina después. No es una comprobación de TypeScript. |
 | `framekit build` | El proyecto supera `check`, ejecuta `next build` y prepara la salida de producción independiente bajo `.framekit/next/`. |
 | `framekit start` | La salida independiente existente se inicia mediante HTTP. No vuelve a generar, validar ni compilar. |

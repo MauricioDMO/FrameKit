@@ -89,7 +89,7 @@ and a creator-generated consumer.
 | --- | --- |
 | `create-framekit ... -n` | The creator can copy the shipped template into a new, standalone directory. Before generation, the consumer has no installed dependencies or generated FrameKit bindings. |
 | `npm install` | The generated project's declared dependencies resolve from the selected package registry or local artifact. |
-| `framekit generate` | Source under `src/templates/` and `src/brand/` can produce `src/generated/framekit/templates.ts`, `brands.ts`, `studio-client.tsx`, and `render-client.tsx`, plus copied template assets under `public/framekit/templates/`. |
+| `framekit generate` | Source under `src/templates/` and `src/brand/` can produce `src/generated/framekit/templates.ts`, `brands.ts`, `studio-client.tsx`, `render-client.tsx`, and `browser-render-client.tsx`, plus copied template assets under `public/framekit/templates/`. |
 | `framekit check` | Generation runs first, then every discovered template definition and content variant is validated. The temporary checker under `.framekit/` is removed afterward. This is not a TypeScript check. |
 | `framekit build` | The project passes `check`, runs `next build`, and prepares the standalone production output under `.framekit/next/`. |
 | `framekit start` | The existing standalone output starts over HTTP. It does not regenerate, validate, or build. |

@@ -13,6 +13,10 @@ export interface ImageRenderRuntimeConfig {
   allowedImageHosts: ReadonlySet<string>
   maxConcurrentRenders: number
   renderTimeoutMs: number
+  /** Renders allowed to wait for a free slot; `0` (the default when omitted) rejects immediately. */
+  maxQueuedRenders?: number
+  /** Milliseconds without renders before the browser closes; defaults to 60000. */
+  browserIdleTimeoutMs?: number
 }
 
 const invalidConfigurationMessage = 'Image rendering API configuration is invalid'
@@ -54,13 +58,17 @@ function parseAllowedImageHosts (value: string | undefined): ReadonlySet<string>
   return hosts
 }
 
-function parsePositiveInteger (value: string | undefined, fallback: number, maximum: number): number {
+function parseInteger (value: string | undefined, fallback: number, minimum: number, maximum: number): number {
   if (value === undefined) return fallback
   if (typeof value !== 'string' || !/^[0-9]+$/.test(value)) return configurationFailure()
 
   const parsed = Number(value)
-  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > maximum) return configurationFailure()
+  if (!Number.isSafeInteger(parsed) || parsed < minimum || parsed > maximum) return configurationFailure()
   return parsed
+}
+
+function parsePositiveInteger (value: string | undefined, fallback: number, maximum: number): number {
+  return parseInteger(value, fallback, 1, maximum)
 }
 
 export function parseImageRenderConfig (env: NodeJS.ProcessEnv): ImageRenderRuntimeConfig {
@@ -70,6 +78,8 @@ export function parseImageRenderConfig (env: NodeJS.ProcessEnv): ImageRenderRunt
     internalOrigin: new URL(`http://localhost:${port}`),
     allowedImageHosts: parseAllowedImageHosts(env.FRAMEKIT_ALLOWED_IMAGE_HOSTS),
     maxConcurrentRenders: parsePositiveInteger(env.FRAMEKIT_MAX_CONCURRENT_RENDERS, 2, 32),
-    renderTimeoutMs: parsePositiveInteger(env.FRAMEKIT_RENDER_TIMEOUT_MS, 60_000, 120_000)
+    renderTimeoutMs: parsePositiveInteger(env.FRAMEKIT_RENDER_TIMEOUT_MS, 60_000, 120_000),
+    maxQueuedRenders: parseInteger(env.FRAMEKIT_MAX_QUEUED_RENDERS, 8, 0, 128),
+    browserIdleTimeoutMs: parseInteger(env.FRAMEKIT_BROWSER_IDLE_TIMEOUT_MS, 60_000, 1_000, 86_400_000)
   }
 }

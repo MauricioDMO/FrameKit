@@ -26,8 +26,9 @@ export async function dev (projectRoot: string): Promise<never> {
   })
   const onSigint = () => resolveSignal('SIGINT')
   const onSigterm = () => resolveSignal('SIGTERM')
-  process.once('SIGINT', onSigint)
-  process.once('SIGTERM', onSigterm)
+  // `on`, not `once`: under the allocator relaunch the terminal and the parent both deliver Ctrl+C.
+  process.on('SIGINT', onSigint)
+  process.on('SIGTERM', onSigterm)
 
   let exitCode = 0
 

@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { spawn } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,7 +40,7 @@ async function createProject (): Promise<string> {
   return root
 }
 
-async function runCli (root: string, args: readonly string[]): Promise<{
+async function runCli (root: string, args: readonly string[], env: Record<string, string> = {}): Promise<{
   code: number | null
   stdout: string
   stderr: string
@@ -48,7 +48,7 @@ async function runCli (root: string, args: readonly string[]): Promise<{
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [tsxCli, cliFile, ...args], {
       cwd: root,
-      env: { ...process.env, npm_config_user_agent: '', TSX_TSCONFIG_PATH: packageTsconfig },
+      env: { ...process.env, npm_config_user_agent: '', TSX_TSCONFIG_PATH: packageTsconfig, ...env },
       stdio: ['ignore', 'pipe', 'pipe']
     })
     let stdout = ''
@@ -60,8 +60,8 @@ async function runCli (root: string, args: readonly string[]): Promise<{
   })
 }
 
-async function addTemplate (root: string, source: string): Promise<void> {
-  const directory = path.join(root, 'src', 'templates', 'example')
+async function addTemplate (root: string, source: string, name = 'example'): Promise<void> {
+  const directory = path.join(root, 'src', 'templates', name)
   await mkdir(directory, { recursive: true })
   await writeFile(path.join(directory, 'template.tsx'), source)
 }
@@ -80,6 +80,36 @@ async function addFrameKitRuntime (root: string): Promise<void> {
     `export { validateTemplateDefinition, validateTemplateData } from ${JSON.stringify(validationModule)}`,
     `export { resolveTemplateData } from ${JSON.stringify(resolveTemplateDataModule)}`
   ].join('\n'))
+}
+
+// Adds the editor entry and React packages that `check` loads to render static templates.
+async function addStaticRenderRuntime (root: string): Promise<void> {
+  await addFrameKitRuntime(root)
+  const directory = path.join(root, 'node_modules', '@mauriciodmo', 'framekit')
+  await writeFile(path.join(directory, 'package.json'), JSON.stringify({
+    name: '@mauriciodmo/framekit',
+    type: 'module',
+    exports: { '.': './index.js', './editor': './editor.js' }
+  }))
+  const canvasModule = new URL('../../../shared/template-canvas.tsx', import.meta.url).href
+  await writeFile(path.join(directory, 'editor.js'), `export { TemplateCanvas } from ${JSON.stringify(canvasModule)}`)
+  for (const name of ['react', 'react-dom']) {
+    const packageDirectory = path.dirname(fileURLToPath(import.meta.resolve(`${name}/package.json`)))
+    await symlink(packageDirectory, path.join(root, 'node_modules', name), 'dir')
+  }
+}
+
+function staticTemplateSource (title: string, renderMode: 'static' | 'dynamic', render: string): string {
+  return `export default {
+  meta: { title: ${JSON.stringify(title)} },
+  width: 1080,
+  height: 1080,
+  fields: {},
+  content: { en: {}, es: {} },
+  variants: { default: 'en' },
+  renderMode: ${JSON.stringify(renderMode)},
+  render: ${render},
+}`
 }
 
 async function addInvalidDataTemplate (root: string): Promise<void> {
@@ -164,17 +194,32 @@ describe('framekit CLI', () => {
     expect((await readdir(path.join(root, '.framekit'))).filter((entry) => /^(check|summary)-/.test(entry))).toEqual([])
   })
 
+  it('renders every variant of static templates only and reports their render errors', { timeout: 15_000 }, async () => {
+    const root = await createProject()
+    await addStaticRenderRuntime(root)
+    await addTemplate(root, staticTemplateSource('Pure', 'static', '() => "Static artwork"'), 'pure')
+    await addTemplate(root, staticTemplateSource('Throws', 'static', '({ variant }) => { if (variant === "es") throw new Error("static boom"); return null }'), 'throws')
+    await addTemplate(root, staticTemplateSource('Dynamic', 'dynamic', '() => { throw new Error("dynamic boom") }'), 'dynamic')
+
+    const result = await runCli(root, ['check'])
+
+    expect(result.code).toBe(1)
+    expect(result.stderr).toContain(`${path.join(root, 'src', 'templates', 'throws', 'template.tsx')}: content.es: static render failed: static boom`)
+    expect(result.stderr).not.toContain(path.join(root, 'src', 'templates', 'pure'))
+    expect(result.stderr).not.toContain('dynamic boom')
+  })
+
   it('finds a nested standalone server and returns its exit code', async () => {
     const root = await createProject()
     const serverDirectory = path.join(root, '.framekit', 'next', 'standalone', 'apps', 'example')
     await mkdir(path.join(serverDirectory, '.framekit', 'next'), { recursive: true })
     await writeFile(path.join(serverDirectory, '.framekit', 'next', 'BUILD_ID'), 'test')
-    await writeFile(path.join(serverDirectory, 'server.js'), "process.stdout.write('server-ready'); process.exitCode = 7")
+    await writeFile(path.join(serverDirectory, 'server.js'), "process.stdout.write('server-ready ' + process.env.MALLOC_MMAP_THRESHOLD_ + ' ' + process.env.MALLOC_ARENA_MAX); process.exitCode = 7")
 
-    const result = await runCli(root, ['start'])
+    const result = await runCli(root, ['start'], { MALLOC_ARENA_MAX: '4' })
 
     expect(result.code).toBe(7)
-    expect(result.stdout).toContain('server-ready')
+    expect(result.stdout).toContain('server-ready 131072 4')
   })
 
   it('inherits PLAYWRIGHT_BROWSERS_PATH and returns the child exit code', async () => {

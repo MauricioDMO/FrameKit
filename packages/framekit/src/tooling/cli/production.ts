@@ -3,6 +3,7 @@ import { access, cp, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { check } from './check'
+import { withRenderMemoryEnv } from './render-memory-env'
 import { runChild } from './run-child'
 
 const require = createRequire(import.meta.url)
@@ -102,5 +103,5 @@ export async function build (projectRoot: string): Promise<number> {
 }
 
 export async function start (projectRoot: string): Promise<number> {
-  return runChild(await findStandaloneServer(projectRoot), [], projectRoot)
+  return runChild(await findStandaloneServer(projectRoot), [], projectRoot, withRenderMemoryEnv(process.env))
 }

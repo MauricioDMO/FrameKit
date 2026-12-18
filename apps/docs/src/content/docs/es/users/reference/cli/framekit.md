@@ -26,6 +26,7 @@ Busca en `src/templates` y escribe los módulos generados locales del proyecto e
 - `brands.ts`
 - `studio-client.tsx`
 - `render-client.tsx`
+- `browser-render-client.tsx`
 
 También sincroniza los recursos descubiertos de las plantillas en `public/framekit/templates/`. El comando requiere al menos una plantilla descubierta.
 
@@ -35,7 +36,7 @@ pnpm framekit generate
 
 ## `framekit check`
 
-Ejecuta `generate` primero y después valida cada definición de plantilla descubierta y cada variante de contenido declarada. Usa un verificador temporal en `.framekit/`, elimina ese directorio temporal después de la comprobación e informa de errores de validación estructurados. No es una comprobación de tipos de TypeScript ni genera archivos PNG.
+Ejecuta `generate` primero y después valida cada definición de plantilla descubierta y cada variante de contenido declarada. Usa un verificador temporal en `.framekit/`, elimina ese directorio temporal después de la comprobación e informa de errores de validación estructurados. Las plantillas con `renderMode: 'static'` también se renderizan en el servidor para cada variante, sin navegador; un error al renderizar se informa como `static render failed`. No es una comprobación de tipos de TypeScript ni genera archivos PNG.
 
 ```bash
 pnpm framekit check

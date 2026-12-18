@@ -34,6 +34,23 @@ ${entries.join('\n')}
 
 let failed = false
 
+// Static templates render on the server for every capture, so render each variant here too:
+// errors thrown while rendering surface before deployment. The browser is not involved.
+async function renderStatic (definition, variant, data, assets) {
+  const [{ createElement }, { prerenderToNodeStream }, { TemplateCanvas }] = await Promise.all([
+    import('react'),
+    import('react-dom/static'),
+    import('@mauriciodmo/framekit/editor')
+  ])
+  const errors = []
+  const { prelude } = await prerenderToNodeStream(
+    createElement(TemplateCanvas, { definition, data, assets, variant }),
+    { onError: (error) => { errors.push(error) } }
+  )
+  for await (const _chunk of prelude) { /* drain */ }
+  if (errors.length > 0) throw errors[0]
+}
+
 for (const [templatePath, definition, assets] of templates) {
   const definitionResult = validateTemplateDefinition(definition)
 
@@ -51,6 +68,15 @@ for (const [templatePath, definition, assets] of templates) {
       const limit = 'min' in error ? \` (min: \${error.min})\` : 'max' in error ? \` (max: \${error.max})\` : 'minLength' in error ? \` (minLength: \${error.minLength})\` : 'maxLength' in error ? \` (maxLength: \${error.maxLength})\` : ''
       console.error(\`\${templatePath}: content.\${variant}.\${field}: \${error.code}\${limit}\`)
       failed = true
+    }
+
+    if (definitionResult.definition.renderMode === 'static' && Object.keys(errors).length === 0) {
+      try {
+        await renderStatic(definitionResult.definition, variant, data, assets)
+      } catch (error) {
+        console.error(\`\${templatePath}: content.\${variant}: static render failed: \${error instanceof Error ? error.message : String(error)}\`)
+        failed = true
+      }
     }
   }
 }

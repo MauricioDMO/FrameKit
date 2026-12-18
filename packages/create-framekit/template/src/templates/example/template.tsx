@@ -12,6 +12,7 @@ export default defineTemplate({
   },
   width: 1200,
   height: 800,
+  renderMode: 'static',
   fields: {
     title: field.text({ label: 'Title', required: true, minLength: 1, maxLength: 80 }),
     alignment: field.choice({

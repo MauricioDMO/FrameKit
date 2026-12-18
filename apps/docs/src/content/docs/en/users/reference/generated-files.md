@@ -14,12 +14,13 @@ FrameKit generates project-local files from the maintained source under `src/tem
 ```text
 src/generated/framekit/
 ├── brands.ts
+├── browser-render-client.tsx
 ├── render-client.tsx
 ├── studio-client.tsx
 └── templates.ts
 ```
 
-`templates.ts` exports the generated `templates` array. Each registry entry contains the template slug and path segments, validated metadata, dimensions, variants, declaration-ordered variant keys, an asset manifest, and a lazy `load` function for the template definition. `brands.ts` is generated from the project's brand components. The two client files bind the generated catalogs to the public Studio and client entrypoints.
+`templates.ts` exports the generated `templates` array. Each registry entry contains the template slug and path segments, validated metadata, dimensions, variants, declaration-ordered variant keys, an asset manifest, and a lazy `load` function for the template definition. `brands.ts` is generated from the project's brand components. `studio-client.tsx` binds the generated catalogs to the public Studio entrypoint. `render-client.tsx` is a server module for the private render page: it renders `renderMode: 'static'` templates on the server and hands the rest to the `'use client'` component in `browser-render-client.tsx`.
 
 The generated registry is an integration surface for the generated project, not a template-authoring surface. Do not hand-edit files under `src/generated/framekit/`; update source templates or brand components and regenerate.
 

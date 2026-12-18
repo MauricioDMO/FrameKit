@@ -36,6 +36,15 @@ y las operaciones de acceso no existen. `createRenderPage` es el traspaso
 independiente a la página privada que usa el renderizador PNG del lado del
 servidor.
 
+El `render-client.tsx` generado pasa a esa página
+`createServerRenderClient(templates, BrowserRenderClient)`. Ese componente de
+servidor renderiza en el servidor las plantillas declaradas con
+`renderMode: 'static'` y entrega las demás al cliente del navegador creado con
+`createRenderClient`. `renderTemplateImage` acepta el `renderMode` de la
+plantilla; con `'static'` bloquea los scripts de la página y falla con
+`render_failed` si la página no se renderizó en el servidor. Consulta
+[modo de render](/es/users/reference/template#modo-de-render).
+
 ## Restricciones del bundle y del runtime
 
 Este punto de entrada es exclusivo del servidor y no debe incluirse en bundles del navegador ni desplegarse en un runtime Edge. Mantén las credenciales, sesiones, tokens de API que existan y la configuración de renderizado en el servidor. El renderizador requiere que el shell headless de Chromium esté instalado explícitamente; está pensado para un proceso Node.js de larga duración.

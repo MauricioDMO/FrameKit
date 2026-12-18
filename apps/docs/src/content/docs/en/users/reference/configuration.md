@@ -27,7 +27,11 @@ The generated template documents these variables:
 | `PORT` | `3000` | The server port. It must be an integer from `1` through `65535`. |
 | `FRAMEKIT_ALLOWED_IMAGE_HOSTS` | Empty | A comma-separated allowlist of exact hostnames for HTTPS remote images. Entries are trimmed and lowercased; IP literals are not accepted. |
 | `FRAMEKIT_MAX_CONCURRENT_RENDERS` | `2` | The maximum number of concurrent image renders. It must be an integer from `1` through `32`. |
-| `FRAMEKIT_RENDER_TIMEOUT_MS` | `60000` | The image-render timeout in milliseconds. It must be an integer from `1` through `120000`. |
+| `FRAMEKIT_RENDER_TIMEOUT_MS` | `60000` | The image-render timeout in milliseconds, including time spent queued. It must be an integer from `1` through `120000`. |
+| `FRAMEKIT_MAX_QUEUED_RENDERS` | `8` | How many renders may wait for a free slot before new ones receive `503 render_capacity_exhausted`. It must be an integer from `0` through `128`; `0` disables queueing. |
+| `FRAMEKIT_BROWSER_IDLE_TIMEOUT_MS` | `60000` | Milliseconds without renders before the render browser closes to free its memory. It must be an integer from `1000` through `86400000`. |
+
+`framekit start`, `framekit dev`, and the generated Dockerfile also set the glibc allocator variables `MALLOC_ARENA_MAX=2`, `MALLOC_MMAP_THRESHOLD_=131072`, and `MALLOC_TRIM_THRESHOLD_=131072` unless the environment already defines them. See [runtime](/en/users/deployment/runtime#memory-allocator-variables).
 
 The development server also accepts `FRAMEKIT_HOST` and `HOST` for its bind hostname. `FRAMEKIT_HOST` takes precedence, then `HOST`, then `localhost`. `PORT` is shared with the image-render configuration and defaults to `3000` there as well.
 

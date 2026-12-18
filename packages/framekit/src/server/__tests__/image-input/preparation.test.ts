@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { prepareRenderInputs as facadePrepareRenderInputs } from '@/server'
-import { prepareRenderInputs } from '@/server/image-input/index'
+import { prepareRenderInputs, type RenderInputImages } from '@/server/image-input/index'
 
-import { assets, definition, expectCode, pngDataUrl, prepare } from './fixtures'
+import { assets, definition, expectCode, pngBytes, pngDataUrl, prepare } from './fixtures'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -44,6 +44,17 @@ describe('prepareRenderInputs', () => {
       variantImage: '/assets/edited-variant.png',
       title: 'Edited title'
     })
+  })
+
+  it('stores raster inputs in the provided map and references them by distinct render-input paths', async () => {
+    const inputImages: RenderInputImages = new Map()
+
+    const result = await prepare({ commonImage: pngDataUrl, variantImage: pngDataUrl }, { inputImages })
+
+    expect(result.assets.common.commonImage).toBe('/framekit/render-input/0')
+    expect(result.assets.variants.en.variantImage).toBe('/framekit/render-input/1')
+    expect([...inputImages.keys()]).toEqual(['/framekit/render-input/0', '/framekit/render-input/1'])
+    expect(inputImages.get('/framekit/render-input/0')).toEqual({ mimeType: 'image/png', bytes: Buffer.from(pngBytes) })
   })
 
   it('treats omitted data as empty plain data and retains non-image values', async () => {

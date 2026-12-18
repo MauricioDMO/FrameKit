@@ -5,6 +5,7 @@ import type {
   TemplateFields,
   TemplateMeta,
   TemplateInput,
+  TemplateRenderMode,
   TemplateRenderProps,
   TemplateVariants
 } from '@/types'
@@ -39,6 +40,7 @@ export function defineTemplate<
   const Variants extends TemplateVariants,
 > (
   definition: TemplateInput<Fields, Content, Width, Height, Meta, Variants> & {
+    renderMode?: TemplateRenderMode
     render(props: TemplateRenderProps<TemplateBase<Fields, Content, Width, Height, Meta, Variants>>): ReactNode
   }
 ): TemplateDefinition<Fields, Content, Width, Height, Meta, Variants> {

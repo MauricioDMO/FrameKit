@@ -34,6 +34,14 @@ and `POST /api/framekit/images/render` in both modes. In open mode, image
 requests need no credential and access operations are absent. `createRenderPage`
 is the separate private page handoff used by the server-side PNG renderer.
 
+The generated `render-client.tsx` passes the page
+`createServerRenderClient(templates, BrowserRenderClient)`. That server component
+renders templates declared `renderMode: 'static'` on the server and hands every
+other template to the browser client from `createRenderClient`.
+`renderTemplateImage` accepts the template's `renderMode`; with `'static'` it
+blocks the page's scripts and fails with `render_failed` unless the page was
+rendered on the server. See [render mode](/en/users/reference/template#render-mode).
+
 ## Bundle and runtime constraints
 
 This entrypoint is server-only and must not be bundled for browsers or deployed to an Edge runtime. Keep any credentials, sessions, API tokens, and render configuration on the server. The renderer requires the explicitly installed Chromium headless shell; it is intended for a long-lived Node.js process.

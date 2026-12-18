@@ -7,7 +7,8 @@ import { validateMetadata } from './metadata'
 import { validateVariants } from './variants'
 import { isPlainObject } from '@/core/validation/utils'
 
-const DEFINITION_KEYS = new Set(['meta', 'width', 'height', 'fields', 'variants', 'content', 'render'])
+const DEFINITION_KEYS = new Set(['meta', 'width', 'height', 'fields', 'variants', 'content', 'renderMode', 'render'])
+const RENDER_MODES = new Set(['static', 'dynamic'])
 
 type ValidationResult<Definition> = {
   success: true
@@ -28,6 +29,10 @@ export function validateTemplateBase (definition: unknown): ValidationResult<Tem
     if (!DEFINITION_KEYS.has(key)) {
       return { success: false, error: `definition contains unknown property "${key}"` }
     }
+  }
+
+  if (def.renderMode !== undefined && !RENDER_MODES.has(def.renderMode as string)) {
+    return { success: false, error: 'renderMode must be "static" or "dynamic"' }
   }
 
   const metadataError = validateMetadata(def.meta)

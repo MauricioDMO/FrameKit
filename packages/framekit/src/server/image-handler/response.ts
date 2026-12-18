@@ -2,6 +2,7 @@ import { isPlainObject } from '@/core/validation/utils'
 import type { TemplateDataValidationError } from '@/core/validation'
 import { ImageRenderError } from '@/server/errors'
 import type { ImageRenderErrorCode } from '@/server/errors'
+import type { RenderTimings } from '@/server/render-image'
 import { publicMessageFor } from './errors'
 
 const statusByCode: Record<ImageRenderErrorCode, number> = {
@@ -72,15 +73,16 @@ export function errorResponse (error: ImageRenderError): Response {
   return new Response(JSON.stringify(body), { status: statusByCode[error.code], headers })
 }
 
-export function successResponse (slug: string, bytes: Buffer): Response {
-  return new Response(bytes as unknown as BodyInit, {
-    status: 200,
-    headers: {
-      'Cache-Control': 'no-store',
-      'Content-Disposition': `inline; filename="${slug.replaceAll('/', '-')}.png"`,
-      'Content-Length': String(bytes.byteLength),
-      'Content-Type': 'image/png',
-      'X-Content-Type-Options': 'nosniff'
-    }
-  })
+export function successResponse (slug: string, bytes: Buffer, timings: RenderTimings = {}): Response {
+  const headers: Record<string, string> = {
+    'Cache-Control': 'no-store',
+    'Content-Disposition': `inline; filename="${slug.replaceAll('/', '-')}.png"`,
+    'Content-Length': String(bytes.byteLength),
+    'Content-Type': 'image/png',
+    'X-Content-Type-Options': 'nosniff'
+  }
+  const serverTiming = Object.entries(timings).map(([phase, duration]) => `${phase};dur=${duration}`).join(', ')
+  if (serverTiming !== '') headers['Server-Timing'] = serverTiming
+
+  return new Response(bytes as unknown as BodyInit, { status: 200, headers })
 }

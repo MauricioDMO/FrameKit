@@ -35,7 +35,7 @@ The image endpoint returns JSON errors with this shape:
 | `422` | `image_host_not_allowed` | A valid HTTP or HTTPS image URL is not permitted by the image host policy. This includes an HTTP URL or an HTTPS hostname not in the configured allowlist; non-HTTP(S) schemes such as `ftp:` and `file:` on the initially submitted URL return `unsupported_image` instead. |
 | `502` | `image_fetch_failed` | A permitted remote image could not be fetched or returned a valid response. |
 | `503` | `api_not_configured` | `PORT` or an image-render configuration value is invalid. |
-| `503` | `render_capacity_exhausted` | The process already has its configured maximum number of active renders. The response includes `Retry-After: 1`. |
+| `503` | `render_capacity_exhausted` | Every render slot is busy and the wait queue (`FRAMEKIT_MAX_QUEUED_RENDERS`) is full. The response includes `Retry-After: 1`. |
 | `504` | `render_timeout` | The request exceeded `FRAMEKIT_RENDER_TIMEOUT_MS`. |
 | `500` | `render_failed` | The template, render page, browser, or screenshot failed unexpectedly. |
 

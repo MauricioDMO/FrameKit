@@ -93,11 +93,21 @@ No edites el resultado generado.
 
 **Síntoma:** El endpoint informa de una configuración de renderizado no válida o de un agotamiento temporal de la capacidad.
 
-**Causa probable:** `PORT`, `FRAMEKIT_MAX_CONCURRENT_RENDERS`, `FRAMEKIT_RENDER_TIMEOUT_MS` o la lista de hosts permitidos para imágenes no es válida, o todos los slots de renderizado configurados están ocupados.
+**Causa probable:** `PORT`, `FRAMEKIT_MAX_CONCURRENT_RENDERS`, `FRAMEKIT_MAX_QUEUED_RENDERS`, `FRAMEKIT_BROWSER_IDLE_TIMEOUT_MS`, `FRAMEKIT_RENDER_TIMEOUT_MS` o la lista de hosts permitidos para imágenes no es válida, o todos los slots de renderizado configurados están ocupados y la cola de espera está llena.
 
-**Comprobación:** Usa estos rangos: `PORT` 1–65535, máximo de renderizados simultáneos 1–32, tiempo de espera 1–120000 ms y solo hostnames válidos. Distingue un error de configuración de una respuesta de capacidad.
+**Comprobación:** Usa estos rangos: `PORT` 1–65535, máximo de renderizados simultáneos 1–32, renderizados en cola 0–128, inactividad del navegador 1000–86400000 ms, tiempo de espera 1–120000 ms y solo hostnames válidos. Distingue un error de configuración de una respuesta de capacidad.
 
-**Solución:** Corrige los valores de entorno no válidos. Si se agotó la capacidad, reduce la concurrencia del cliente o vuelve a intentarlo siguiendo las indicaciones de reintento acotadas de la respuesta.
+**Solución:** Corrige los valores de entorno no válidos. Si se agotó la capacidad, reduce la concurrencia del cliente, aumenta `FRAMEKIT_MAX_QUEUED_RENDERS` o vuelve a intentarlo siguiendo las indicaciones de reintento acotadas de la respuesta. El tiempo en cola cuenta para `FRAMEKIT_RENDER_TIMEOUT_MS`, así que una cola larga puede acabar en `504 render_timeout`.
+
+## Una exportación grande no coincide con la vista previa de Studio
+
+**Síntoma:** En un PNG exportado de más de 4 megapíxeles, algunas secciones salen más bajas de lo esperado, un fondo se corta a mitad del lienzo o un elemento aparece repetido o desplazado.
+
+**Causa probable:** La plantilla usa medidas relativas al viewport (`vh`, `vw`, `h-screen`, `min-h-screen`, `w-screen`, `position: fixed`, `bg-fixed` o `window.innerHeight`). Las exportaciones grandes se capturan por franjas, así que el viewport cubre solo una parte del lienzo.
+
+**Comprobación:** Busca esas unidades y clases en la plantilla y sus componentes.
+
+**Solución:** Sustitúyelas por las props de renderizado `width` y `height`, por porcentajes del lienzo o por valores fijos en píxeles. Consulta [evita medidas relativas al viewport](/es/users/reference/template#evita-medidas-relativas-al-viewport).
 
 ## `504 render_timeout` o `500 render_failed`
 

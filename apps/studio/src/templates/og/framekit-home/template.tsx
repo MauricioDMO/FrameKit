@@ -9,6 +9,7 @@ export default defineTemplate({
   },
   width: 1200,
   height: 630,
+  renderMode: 'static',
   fields: {
     eyebrow: field.text({ label: 'Etiqueta' }),
     title: field.text({ label: 'Título' }),

@@ -7,13 +7,13 @@ import { ImageRenderError } from '@/server/errors'
 import { renderTemplateImage } from '@/server/render-image'
 
 const mocks = vi.hoisted(() => ({
-  reserve: vi.fn(() => vi.fn()),
+  acquire: vi.fn(async () => vi.fn()),
   createContext: vi.fn(),
   createJob: vi.fn(() => ({ id: 'a'.repeat(64), token: 'b'.repeat(64) })),
   deleteJob: vi.fn()
 }))
 
-vi.mock('@/server/browser', () => ({ reserveRender: mocks.reserve, createRenderContext: mocks.createContext }))
+vi.mock('@/server/browser', () => ({ acquireRender: mocks.acquire, createRenderContext: mocks.createContext }))
 vi.mock('@/server/render-job', () => ({ createRenderJob: mocks.createJob, deleteRenderJob: mocks.deleteJob }))
 
 const config: ImageRenderRuntimeConfig = {
@@ -29,8 +29,7 @@ function fakePage (rootCount = 1, screenshot = png, evaluateInPage = false) {
   const frame = {}
   const root = {
     count: vi.fn(async () => rootCount),
-    screenshot: vi.fn(async () => screenshot),
-    boundingBox: vi.fn(async () => ({ x: 0, y: 0 }))
+    screenshot: vi.fn(async () => screenshot)
   }
   const page = {
     mainFrame: () => frame,
@@ -40,8 +39,9 @@ function fakePage (rootCount = 1, screenshot = png, evaluateInPage = false) {
     goto: vi.fn(async (): Promise<{ status: () => number }> => ({ status: () => 200 })),
     waitForFunction: vi.fn(async () => ({ jsonValue: async () => 'ready' })),
     locator: vi.fn(() => root),
-    screenshot: vi.fn(async () => screenshot),
-    evaluate: vi.fn(async (callback?: () => Promise<unknown>, position?: { top: number }) => position === undefined && evaluateInPage && callback !== undefined ? callback() : undefined),
+    evaluate: vi.fn(async (callback?: () => Promise<unknown>, position?: { top: number }) => position === undefined
+      ? (evaluateInPage && callback !== undefined ? callback() : undefined)
+      : { x: 0, y: position.top }),
     addStyleTag: vi.fn(async () => undefined),
     on: vi.fn(),
     close: vi.fn(async () => undefined)
@@ -50,7 +50,12 @@ function fakePage (rootCount = 1, screenshot = png, evaluateInPage = false) {
 }
 
 function fakeContext (page: ReturnType<typeof fakePage>['page']) {
+  const cdp = {
+    send: vi.fn<(method: string, params: { clip: { x: number, y: number, width: number, height: number } }) => Promise<{ data: string }>>()
+  }
   return {
+    cdp,
+    newCDPSession: vi.fn(async () => cdp),
     newPage: vi.fn(async () => page),
     route: vi.fn(),
     routeWebSocket: vi.fn(),
@@ -83,19 +88,24 @@ describe('renderTemplateImage', () => {
   it('captures large artwork in scrollable tiles so scaled content below the first viewport survives', async () => {
     const { page } = fakePage()
     page.viewportSize.mockReturnValue({ width: 1, height: 4096 })
-    page.evaluate.mockResolvedValueOnce(undefined).mockResolvedValue({ x: 0, y: 0 })
+    const context = fakeContext(page)
     const colors = ['red', 'green', 'blue']
-    page.screenshot.mockImplementation(async () => sharp({
-      create: { width: 1, height: 4096, channels: 4, background: colors[page.screenshot.mock.calls.length - 1] }
-    }).png().toBuffer())
-    mocks.createContext.mockResolvedValue(fakeContext(page))
+    context.cdp.send.mockImplementation(async (_method, { clip }) => ({
+      data: (await sharp({
+        create: { width: clip.width, height: clip.height, channels: 4, background: colors[context.cdp.send.mock.calls.length - 1] }
+      }).png().toBuffer()).toString('base64')
+    }))
+    mocks.createContext.mockResolvedValue(context)
 
-    const bytes = await renderTemplateImage({ payload: { ...payload, width: 1, height: 8193 }, config })
-    const { data } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true })
+    const timings: Record<string, number> = {}
+    const bytes = await renderTemplateImage({ payload: { ...payload, width: 1, height: 8193 }, config, timings })
+    expect(timings.encode).toEqual(expect.any(Number))
+    const { data, info } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true })
+    expect([info.width, info.height]).toEqual([1, 8193])
     expect([...data.subarray(4096 * 4, 4096 * 4 + 3)]).toEqual([0, 128, 0])
     expect([...data.subarray(8192 * 4, 8192 * 4 + 3)]).toEqual([0, 0, 255])
-    expect(page.screenshot).toHaveBeenCalledTimes(3)
-    expect(page.evaluate.mock.calls.slice(1).map(([, position]) => position?.top)).toEqual([0, 4096, 4097])
+    expect(context.cdp.send.mock.calls.map(([, { clip }]) => [clip.y, clip.height])).toEqual([[0, 4096], [4096, 4096], [8192, 1]])
+    expect(context.cdp.send).toHaveBeenCalledWith('Page.captureScreenshot', expect.objectContaining({ optimizeForSpeed: true }))
   })
 
   it('scopes the token to the exact main-document GET and blocks external requests', async () => {
@@ -149,9 +159,54 @@ describe('renderTemplateImage', () => {
     }
   })
 
+  it('serves render-input images from memory only for exact internal subresource GETs', async () => {
+    const { page, frame } = fakePage()
+    const context = fakeContext(page)
+    mocks.createContext.mockResolvedValue(context)
+    const bytes = Buffer.from('image bytes')
+    const inputImages = new Map([['/framekit/render-input/0', { mimeType: 'image/webp' as const, bytes }]])
+    await renderTemplateImage({ payload, config, inputImages })
+    const handler = context.route.mock.calls[0][1]
+    const route = (overrides: Record<string, unknown>) => ({
+      request: () => ({ url: () => 'http://127.0.0.1/framekit/render-input/0', method: () => 'GET', headers: () => ({}), isNavigationRequest: () => false, frame: () => frame, ...overrides }),
+      fulfill: vi.fn(async () => undefined),
+      continue: vi.fn(async () => undefined),
+      abort: vi.fn(async () => undefined)
+    })
+
+    const imageRoute = route({})
+    await handler(imageRoute)
+    expect(imageRoute.fulfill).toHaveBeenCalledWith({ status: 200, contentType: 'image/webp', headers: { 'cache-control': 'no-store' }, body: bytes })
+
+    for (const overrides of [
+      { url: () => 'http://127.0.0.1/framekit/render-input/0?x=1' },
+      { url: () => 'http://127.0.0.1/framekit/render-input/1' },
+      { url: () => 'https://example.com/framekit/render-input/0' },
+      { method: () => 'POST' },
+      { isNavigationRequest: () => true }
+    ]) {
+      const otherRoute = route(overrides)
+      await handler(otherRoute)
+      expect(otherRoute.fulfill).not.toHaveBeenCalled()
+    }
+  })
+
+  it('reports the duration of each render phase', async () => {
+    const timings = {}
+    await renderTemplateImage({ payload, config, timings })
+    expect(timings).toEqual({
+      queue: expect.any(Number),
+      browser: expect.any(Number),
+      load: expect.any(Number),
+      ready: expect.any(Number),
+      settle: expect.any(Number),
+      capture: expect.any(Number)
+    })
+  })
+
   it('fails before creating a job when capacity is exhausted', async () => {
     const error = new ImageRenderError({ code: 'render_capacity_exhausted', message: 'full' })
-    mocks.reserve.mockImplementationOnce(() => { throw error })
+    mocks.acquire.mockRejectedValueOnce(error)
     await expect(renderTemplateImage({ payload, config })).rejects.toBe(error)
     expect(mocks.createJob).not.toHaveBeenCalled()
     expect(mocks.createContext).not.toHaveBeenCalled()
@@ -165,14 +220,14 @@ describe('renderTemplateImage', () => {
       code: 'render_failed',
       message: 'Image render aborted'
     })
-    expect(mocks.reserve).not.toHaveBeenCalled()
+    expect(mocks.acquire).not.toHaveBeenCalled()
     expect(mocks.createJob).not.toHaveBeenCalled()
     expect(mocks.createContext).not.toHaveBeenCalled()
   })
 
   it('cleans the capacity lease when job setup fails', async () => {
     const release = vi.fn()
-    mocks.reserve.mockReturnValueOnce(release)
+    mocks.acquire.mockResolvedValueOnce(release)
     mocks.createJob.mockImplementationOnce(() => { throw new Error('job failed') })
     await expect(renderTemplateImage({ payload, config })).rejects.toMatchObject({ code: 'render_failed' })
     expect(release).toHaveBeenCalledOnce()
@@ -181,7 +236,7 @@ describe('renderTemplateImage', () => {
 
   it('deletes the job and releases capacity when context setup fails', async () => {
     const release = vi.fn()
-    mocks.reserve.mockReturnValueOnce(release)
+    mocks.acquire.mockResolvedValueOnce(release)
     mocks.createContext.mockRejectedValueOnce(new Error('context failed'))
     await expect(renderTemplateImage({ payload, config })).rejects.toMatchObject({ code: 'render_failed' })
     expect(mocks.deleteJob).toHaveBeenCalledWith('a'.repeat(64))

@@ -14,6 +14,30 @@ read-only and does not regenerate. `check` does not call `render` or test PNG
 export. `dev` uses `FRAMEKIT_HOST`, then `HOST`, then `localhost`; `PORT`
 defaults to `3000` and must be 1-65535.
 
+`start`, `dev`, and the generated Dockerfile set the glibc allocator variables
+`MALLOC_ARENA_MAX=2`, `MALLOC_MMAP_THRESHOLD_=131072`, and
+`MALLOC_TRIM_THRESHOLD_=131072` so large render buffers return to the operating
+system; values already in the environment win. glibc reads them only at process
+start, so on Linux with glibc `dev` relaunches itself once when any is missing
+(a small parent forwards Ctrl+C and the exit code). It does not relaunch on
+macOS, Windows, or musl/Alpine, which ignore the variables, nor with an attached
+debugger (`--inspect`), so breakpoints stay in the process that runs the app.
+
+## Render capacity and memory
+
+- `FRAMEKIT_MAX_CONCURRENT_RENDERS` (default 2, range 1-32) limits active
+  renders. Extra renders wait in a FIFO queue of `FRAMEKIT_MAX_QUEUED_RENDERS`
+  (default 8, range 0-128; `0` rejects immediately). A full queue returns
+  `503 render_capacity_exhausted`; queued time counts toward
+  `FRAMEKIT_RENDER_TIMEOUT_MS` (default 60000).
+- The render browser closes after `FRAMEKIT_BROWSER_IDLE_TIMEOUT_MS` (default
+  60000, range 1000-86400000) without renders, then the server forces a garbage
+  collection. The next render relaunches the browser.
+- Successful image responses carry a `Server-Timing` header with per-phase
+  milliseconds (`queue`, `browser`, `load`, `ready`, `settle`, `capture`,
+  `encode`); use it to see whether slowness comes from queueing, page load,
+  template layout, or capture.
+
 Authentication is optional and is not configured by the CLI. Missing or
 `FRAMEKIT_AUTH_ENABLED=false` is open mode; `true` enables users, sessions, API
 tokens, and protected Studio/access routes. Set it explicitly before exposing

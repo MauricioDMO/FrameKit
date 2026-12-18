@@ -55,7 +55,10 @@ Cache-Control: no-store
 Content-Disposition: inline; filename="example.png"
 Content-Length: <PNG byte length>
 X-Content-Type-Options: nosniff
+Server-Timing: queue;dur=0, browser;dur=30, load;dur=140, ready;dur=80, settle;dur=120, capture;dur=200
 ```
+
+`Server-Timing` informa los milisegundos de cada fase del renderizado: espera de un slot (`queue`), apertura del contexto del navegador (`browser`), carga de la página de renderizado (`load`), plantilla lista (`ready`), fuentes, imágenes y maquetación estabilizadas (`settle`), captura (`capture`) y, en capturas por partes, unión y codificación (`encode`). Úsalo como información de diagnóstico; pueden añadirse fases.
 
 El nombre de archivo sustituye `/` en un slug de plantilla por `-`. La respuesta siempre es PNG en el contrato actual. No existe ningún parámetro de formato, DPI ni trabajo asíncrono.
 

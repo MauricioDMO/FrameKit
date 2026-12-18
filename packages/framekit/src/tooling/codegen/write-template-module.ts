@@ -31,7 +31,7 @@ export function StudioClient ({ user }: { user?: StudioUser }) {
 `
 }
 
-function createRenderClientModule (): string {
+function createBrowserRenderClientModule (): string {
   const templatesImport = ['.', 'templates'].join('/')
 
   return `${generatedFileHeader}
@@ -41,7 +41,22 @@ function createRenderClientModule (): string {
 import { createRenderClient } from '@mauriciodmo/framekit/client'
 import { templates } from '${templatesImport}'
 
-export const RenderClient = createRenderClient(templates)
+export const BrowserRenderClient = createRenderClient(templates)
+`
+}
+
+// Server module: renders 'static' templates on the server and hands the rest to the browser client.
+function createRenderClientModule (): string {
+  const templatesImport = ['.', 'templates'].join('/')
+  const browserRenderClientImport = ['.', 'browser-render-client'].join('/')
+
+  return `${generatedFileHeader}
+
+import { createServerRenderClient } from '@mauriciodmo/framekit/server'
+import { BrowserRenderClient } from '${browserRenderClientImport}'
+import { templates } from '${templatesImport}'
+
+export const RenderClient = createServerRenderClient(templates, BrowserRenderClient)
 `
 }
 
@@ -96,6 +111,7 @@ export async function writeTemplateModule (options: {
   const brandOutputFile = path.join(outputDirectory, 'brands.ts')
   const studioClientOutputFile = path.join(outputDirectory, 'studio-client.tsx')
   const renderClientOutputFile = path.join(outputDirectory, 'render-client.tsx')
+  const browserRenderClientOutputFile = path.join(outputDirectory, 'browser-render-client.tsx')
   const templates = await findTemplates(templatesDirectory)
 
   if (templates.length === 0) {
@@ -114,6 +130,7 @@ export async function writeTemplateModule (options: {
   await writeIfChanged(outputFile, source)
   await writeIfChanged(brandOutputFile, brandSource)
   await writeIfChanged(studioClientOutputFile, studioClientSource)
+  await writeIfChanged(browserRenderClientOutputFile, createBrowserRenderClientModule())
   await writeIfChanged(renderClientOutputFile, renderClientSource)
 
   return templates

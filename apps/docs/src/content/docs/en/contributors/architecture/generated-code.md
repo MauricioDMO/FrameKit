@@ -23,6 +23,8 @@ flowchart LR
   assetSync --> publicAssets["public/framekit/templates/**"]
   registry --> studioClient["src/generated/framekit/studio-client.tsx"]
   registry --> renderClient["src/generated/framekit/render-client.tsx"]
+  registry --> browserRenderClient["src/generated/framekit/browser-render-client.tsx"]
+  browserRenderClient --> renderClient
   brands --> studioClient
 ```
 
@@ -51,6 +53,7 @@ The canonical generated project contains:
 ```text
 src/generated/framekit/
 ├── brands.ts
+├── browser-render-client.tsx
 ├── render-client.tsx
 ├── studio-client.tsx
 └── templates.ts
@@ -61,9 +64,13 @@ public/framekit/templates/
 
 `templates.ts` contains `TemplateRegistryEntry` metadata, assets, and lazy
 definition loaders. `studio-client.tsx` binds the registries to
-`FrameKitStudio`; `render-client.tsx` binds the template registry to
-`createRenderClient`. These client graphs are intentionally separate: the
-render client does not import Studio or the brand registry.
+`FrameKitStudio`; `browser-render-client.tsx` (`'use client'`) binds the
+template registry to `createRenderClient`. `render-client.tsx` is a server module
+that passes the registry and that browser client to `createServerRenderClient`:
+templates declared `renderMode: 'static'` render there as React Server
+Components, and the rest are handed to the browser client. These graphs are
+intentionally separate: the render clients do not import Studio or the brand
+registry.
 
 Asset files are copied only from the supported template asset directories. The
 generated public tree can be deleted and rebuilt. Other public files are not

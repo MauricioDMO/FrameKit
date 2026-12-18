@@ -5,6 +5,7 @@ import type { ResolvedRenderPayload, TemplateDefinition, TemplateRegistryEntry }
 import type { ImageRenderRequest, ImageRenderRuntimeConfig } from '@/server/config'
 import { ImageRenderError } from '@/server/errors'
 import { prepareRenderInputs } from '@/server/image-input'
+import type { RenderInputImages } from '@/server/image-input'
 import { failure } from './errors'
 import type { RequestDeadline } from './request-deadline'
 import { awaitWithAbort, throwIfAborted } from './request-deadline'
@@ -25,6 +26,7 @@ interface ResolveRenderPayloadOptions {
   request: ImageRenderRequest
   config: ImageRenderRuntimeConfig
   deadline: RequestDeadline
+  inputImages?: RenderInputImages
 }
 
 export async function resolveRenderPayload ({
@@ -32,7 +34,8 @@ export async function resolveRenderPayload ({
   definition,
   request,
   config,
-  deadline
+  deadline,
+  inputImages
 }: ResolveRenderPayloadOptions): Promise<ResolvedRenderPayload> {
   throwIfAborted(deadline)
   const signal = deadline.signal
@@ -48,7 +51,8 @@ export async function resolveRenderPayload ({
       data: request.data,
       assets: entry.assets,
       allowedImageHosts: config.allowedImageHosts,
-      signal
+      signal,
+      inputImages
     }), signal)
   } catch (error) {
     throwIfAborted(deadline)

@@ -35,7 +35,7 @@ El endpoint de imágenes devuelve errores JSON con esta forma:
 | `422` | `image_host_not_allowed` | Una URL de imagen HTTP o HTTPS válida no está permitida por la política de hosts de imágenes. Esto incluye una URL HTTP o un hostname HTTPS que no está en la lista de permitidos configurada; los esquemas distintos de HTTP(S), como `ftp:` y `file:`, en la URL enviada inicialmente devuelven `unsupported_image`. |
 | `502` | `image_fetch_failed` | No se pudo obtener una imagen remota permitida o esta no devolvió una respuesta válida. |
 | `503` | `api_not_configured` | `PORT` o un valor de configuración del renderizado de imágenes no es válido. |
-| `503` | `render_capacity_exhausted` | El proceso ya tiene el número máximo configurado de renderizados activos. La respuesta incluye `Retry-After: 1`. |
+| `503` | `render_capacity_exhausted` | Todos los slots de renderizado están ocupados y la cola de espera (`FRAMEKIT_MAX_QUEUED_RENDERS`) está llena. La respuesta incluye `Retry-After: 1`. |
 | `504` | `render_timeout` | La solicitud superó `FRAMEKIT_RENDER_TIMEOUT_MS`. |
 | `500` | `render_failed` | La plantilla, la página de renderizado, el navegador o la captura de pantalla fallaron inesperadamente. |
 
