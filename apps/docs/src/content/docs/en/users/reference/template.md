@@ -48,6 +48,20 @@ The directory name is not a metadata fallback. Invalid or missing `meta.title` f
 
 `width` and `height` must each be positive, finite integers. They define the fixed output size and are passed to `render` as typed values.
 
+#### Avoid viewport-relative measurements
+
+Size and position artwork from `width` and `height`, percentages of the canvas, or fixed pixel values. Viewport-relative measurements are not recommended: `vh`, `vw`, `dvh`, `svh`, `lvh`, `vmin`, `vmax`, Tailwind's `h-screen`, `min-h-screen`, and `w-screen`, `position: fixed`, `bg-fixed`, and `window.innerWidth`/`innerHeight`.
+
+The viewport is never guaranteed to match the canvas. Studio's preview uses the editor window, and image exports larger than 4 megapixels (4,194,304 pixels, for example 3840×2160) are captured in strips whose viewport covers only part of the canvas. In those cases `100vh` measures the strip rather than the canvas, and fixed elements repeat or shift between strips.
+
+```tsx
+// Not recommended: depends on the viewport
+<article className="h-screen w-screen">…</article>
+
+// Recommended: depends only on the canvas
+<article style={{ width, height }}>…</article>
+```
+
 ## Content and variants
 
 `content` is a non-empty record of arbitrary, template-owned keys. Each entry is a partial record of values from `fields`; unknown field keys are invalid. `variants.default` is a required non-empty string and must name a content entry. `variants.labels` is optional, and each key must name a content entry with a non-empty string label.

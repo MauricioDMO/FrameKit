@@ -99,6 +99,16 @@ Do not edit generated output.
 
 **Fix:** Correct invalid environment values. For capacity exhaustion, reduce caller concurrency, raise `FRAMEKIT_MAX_QUEUED_RENDERS`, or retry with the response's bounded retry guidance. Queued renders still count toward `FRAMEKIT_RENDER_TIMEOUT_MS`, so a long queue can turn into `504 render_timeout`.
 
+## A large export differs from the Studio preview
+
+**Symptom:** In an exported PNG larger than 4 megapixels, sections are shorter than expected, backgrounds stop partway down, or an element appears repeated or displaced.
+
+**Probable cause:** The template uses viewport-relative measurements (`vh`, `vw`, `h-screen`, `min-h-screen`, `w-screen`, `position: fixed`, `bg-fixed`, or `window.innerHeight`). Large exports are captured in strips, so the viewport covers only part of the canvas.
+
+**Check:** Search the template and its components for those units and classes.
+
+**Fix:** Replace them with the `width` and `height` render props, percentages of the canvas, or fixed pixel values. See [avoid viewport-relative measurements](/en/users/reference/template#avoid-viewport-relative-measurements).
+
 ## `504 render_timeout` or `500 render_failed`
 
 **Symptom:** Rendering times out or fails after the request is accepted.

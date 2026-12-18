@@ -48,6 +48,20 @@ El nombre del directorio no es un valor alternativo para los metadatos. Un `meta
 
 `width` y `height` deben ser enteros positivos y finitos. Definen el tamaño fijo de salida y se pasan a `render` como valores tipados.
 
+#### Evita medidas relativas al viewport
+
+Dimensiona y posiciona el diseño a partir de `width` y `height`, de porcentajes del lienzo o de valores fijos en píxeles. No se recomiendan las medidas relativas al viewport: `vh`, `vw`, `dvh`, `svh`, `lvh`, `vmin`, `vmax`, las clases de Tailwind `h-screen`, `min-h-screen` y `w-screen`, `position: fixed`, `bg-fixed` ni `window.innerWidth`/`innerHeight`.
+
+El viewport nunca está garantizado que coincida con el lienzo. La vista previa de Studio usa la ventana del editor, y las exportaciones de imagen de más de 4 megapíxeles (4.194.304 píxeles, por ejemplo 3840×2160) se capturan por franjas cuyo viewport cubre solo una parte del lienzo. En esos casos `100vh` mide la franja y no el lienzo, y los elementos fijos se repiten o se desplazan entre franjas.
+
+```tsx
+// No recomendado: depende del viewport
+<article className="h-screen w-screen">…</article>
+
+// Recomendado: depende solo del lienzo
+<article style={{ width, height }}>…</article>
+```
+
 ## Contenido y variantes
 
 `content` es un registro no vacío de claves arbitrarias propias de la plantilla. Cada entrada es un registro parcial de valores de `fields`; las claves de campo desconocidas no son válidas. `variants.default` es una cadena no vacía obligatoria y debe nombrar una entrada de contenido. `variants.labels` es opcional y cada clave debe nombrar una entrada de contenido con una etiqueta de cadena no vacía.

@@ -10,7 +10,9 @@
   Chromium peak with a banner and a poster in parallel: ~1.2 GB → ~0.6 GB).
   Canvases between 4 and 16 megapixels are now captured in tiles, so `vh`/`vw`
   units in those templates resolve against the tile viewport, as they already
-  did above 16 megapixels.
+  did above 16 megapixels. Viewport-relative measurements (`vh`, `vw`,
+  `h-screen`, `position: fixed`) are not recommended in templates; size artwork
+  from the `width` and `height` render props instead.
 - Uploaded and remote image inputs stay in server memory as bytes and are
   served to the render browser directly instead of travelling through the
   render page as base64 data URLs (previously twice). With a 5 MB photo the
@@ -29,7 +31,9 @@
 - `framekit start`, `framekit dev`, and the generated Dockerfile tune glibc's
   allocator (`MALLOC_ARENA_MAX`, `MALLOC_MMAP_THRESHOLD_`,
   `MALLOC_TRIM_THRESHOLD_`) so large render buffers return to the operating
-  system. Values already set in the environment take precedence. Together with
+  system. Values already set in the environment take precedence. On Linux with
+  glibc, `framekit dev` relaunches itself once to apply them; it stays a single
+  process on other platforms and while a debugger is attached. Together with
   the idle browser close, the server's idle memory after extreme renders drops
   from about 600 MB to about 130 MB, and Chromium's ~160 MB is released.
 - Image render responses include a `Server-Timing` header with the duration of
