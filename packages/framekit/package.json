@@ -63,6 +63,11 @@
       "import": "./dist/server.js",
       "default": "./dist/server.js"
     },
+    "./mcp": {
+      "types": "./dist/mcp.d.ts",
+      "import": "./dist/mcp.js",
+      "default": "./dist/mcp.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "publishConfig": {
@@ -96,12 +101,15 @@
     "prepublishOnly": "pnpm lint && pnpm test && pnpm typecheck"
   },
   "dependencies": {
-    "chokidar": "^5.0.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@tabler/icons-react": "^3.45.0",
+    "chokidar": "^5.0.0",
+    "mcp-handler": "^2.6.0",
     "playwright-core": "1.62.1",
     "qrcode.react": "^4.2.0",
     "sharp": "^0.35.4",
-    "tsx": "^4"
+    "tsx": "^4",
+    "zod": "^4.6.5"
   },
   "peerDependencies": {
     "next": ">=16 <17",

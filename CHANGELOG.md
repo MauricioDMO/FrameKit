@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Added
+
+- `@mauriciodmo/framekit/mcp` exports `createFrameKitMcpHandler(templates)`, a
+  stateless Model Context Protocol server for a Next.js route. Studio and
+  generated projects mount it at `/api/mcp`. Agents can list templates, read
+  each field's kind, required state, default, effective per-variant value, and
+  constraints, validate a payload without rendering, and get a small JPEG
+  preview of the whole canvas or of a zoomed region. Previews are rasterized
+  once at output size, so they cost about the same for any canvas: an
+  8192×8192 poster previews in under a second, against several seconds for its
+  full PNG. The preview's pixel budget keeps wide banners legible. The full PNG still comes from
+  `POST /api/framekit/images/render`. The endpoint follows
+  `FRAMEKIT_AUTH_ENABLED`: when it is `true`, requests need a FrameKit API token
+  as a Bearer credential.
+- `renderTemplateImage` from `@mauriciodmo/framekit/server` accepts an optional
+  `preview: { scale, region?, quality? }`. With it, the function returns one
+  scaled-down JPEG capture instead of the full-resolution PNG.
+- Generated projects include an `fk-render` agent skill that documents the
+  render API, curl usage, and MCP client setup. It bundles a dependency-free
+  `scripts/render.mjs` that renders a template and saves the PNG locally.
+
 ### Changed
 
 - Large image exports render 2–4× faster and Chromium's peak memory drops by

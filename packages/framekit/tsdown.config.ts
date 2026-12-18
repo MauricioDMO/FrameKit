@@ -11,6 +11,7 @@ export default defineConfig({
     'studio-root': 'src/studio-root.ts',
     dev: 'src/dev.ts',
     server: 'src/server.ts',
+    mcp: 'src/mcp.ts',
     cli: 'src/tooling/cli/index.ts'
   },
   format: ['esm'],
