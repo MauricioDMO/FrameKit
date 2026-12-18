@@ -101,6 +101,10 @@ the MCP server, see the
   version Next.js 16.5 installs, so projects share one copy of its native
   binary.
 
+### Fixed
+
+- Synchronize user editor fields before interaction when user data changes.
+
 ## 1.0.1
 
 ### Fixed

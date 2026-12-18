@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import Link from 'next/link'
 
@@ -44,7 +44,7 @@ export function ManagedUserRow ({ managedUser, currentUser, locale, closeLabel, 
   const rowId = managedUser.id.replace(/[^a-zA-Z0-9_-]/g, '-')
   const isCurrentUser = managedUser.id === currentUser.id
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setUsername(managedUser.username)
     setRole(managedUser.role)
     setActive(managedUser.active)

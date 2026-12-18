@@ -23,7 +23,9 @@ const publicCoreSpecifiers = [
   '@mauriciodmo/framekit/client',
   '@mauriciodmo/framekit/dev',
   '@mauriciodmo/framekit/editor',
+  '@mauriciodmo/framekit/mcp',
   '@mauriciodmo/framekit/next',
+  '@mauriciodmo/framekit/qr',
   '@mauriciodmo/framekit/server',
   '@mauriciodmo/framekit/studio',
   '@mauriciodmo/framekit/studio/root',
@@ -270,13 +272,14 @@ async function assertGeneratedConsumerShape(consumerRoot) {
   assert.deepEqual(appFiles, [
     '[section]/[[...slug]]/page.tsx',
     'api/framekit/[...action]/route.ts',
+    'api/mcp/route.ts',
     'framekit/render/[id]/page.tsx',
     'globals.css',
     'layout.tsx',
     'login/page.tsx',
   ], 'creator consumer src/app contains unexpected files')
   assert(!(await exists(path.join(consumerRoot, 'src', 'generated', 'framekit'))), 'creator consumer copied generated FrameKit bindings')
-  console.log('[PASS] creator consumer has the six-file app and generated-only client bindings')
+  console.log('[PASS] creator consumer has the expected app routes and generated-only client bindings')
 }
 
 async function assertGeneratedBindings(consumerRoot) {

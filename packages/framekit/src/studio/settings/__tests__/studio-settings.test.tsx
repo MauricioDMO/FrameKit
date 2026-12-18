@@ -376,6 +376,7 @@ describe('FrameKitStudioSettings administrator workflows', () => {
 
     const currentUserRow = await readCurrentUserRow()
     fireEvent.change(within(currentUserRow).getByRole('combobox'), { target: { value: 'user' } })
+    expect(within(currentUserRow).getByRole('combobox')).toHaveProperty('value', 'user')
     fireEvent.submit(within(currentUserRow).getByRole('button', { name: 'Save changes' }).closest('form') as HTMLFormElement)
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/framekit/users/admin-1', {
@@ -404,6 +405,7 @@ describe('FrameKitStudioSettings administrator workflows', () => {
 
     const currentUserRow = await readCurrentUserRow()
     fireEvent.click(within(currentUserRow).getByRole('checkbox'))
+    expect(within(currentUserRow).getByRole('checkbox')).toHaveProperty('checked', false)
     fireEvent.submit(within(currentUserRow).getByRole('button', { name: 'Save changes' }).closest('form') as HTMLFormElement)
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/framekit/users/admin-1', {
