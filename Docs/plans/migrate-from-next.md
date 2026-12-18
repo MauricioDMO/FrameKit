@@ -167,20 +167,132 @@ no para la memoria. Requiere comprobar antes que ninguna plantilla dependa de
 efectos del cliente (`useEffect`, medición de layout), porque
 `renderToStaticMarkup` no los ejecuta.
 
-### Fase 1 — Render sin navegación (1.x, no breaking)
+### Fase 1 — Modo de render por plantilla (1.x, no breaking)
 
-- Nuevo `renderTemplateHtml(payload, entry)` en `packages/framekit/src/server/`
-  usando `react-dom/server` `renderToStaticMarkup(<TemplateCanvas …/>)`.
-  `TemplateCanvas` ya es puro (sin efectos), verificado.
-- `renderTemplateImage` usa `page.setContent(html, { waitUntil: 'load' })`;
-  conserva la espera de `document.fonts.ready`, decodificación de `<img>`,
-  bloqueo de red fuera de `data:`/origen interno, captura y tiles.
-- Fuentes e imágenes: assets ya resueltos como `data:` por `prepareRenderInputs`;
-  fuentes de `public/` servidas por el origen interno (permitido por la ruta).
-- CSS: en Next, localizar el CSS compilado del build; en dev, compilarlo con
-  Tailwind bajo demanda y cachearlo.
-- Mantener `createRenderPage` exportado pero sin uso (se elimina en 2.0).
-- Medir y comparar con Fase 0.
+Estado: **diseño decidido (2026-12-18), sin implementar.** Sustituye a la
+versión anterior de esta fase (render global con `renderToStaticMarkup` y
+`page.setContent`), que quedó desactualizada: las imágenes ya no viajan como
+`data:` y FrameKit no decidirá por su cuenta qué plantillas se renderizan en el
+servidor.
+
+#### Decisión
+
+Cada plantilla declara cómo se renderiza su captura con un campo nuevo en
+`defineTemplate`:
+
+```tsx
+export default defineTemplate({
+  meta: { title: 'Post de Instagram' },
+  width: 1080,
+  height: 1080,
+  renderMode: 'static', // 'static' | 'dynamic'; si se omite, 'dynamic'
+  fields: { … },
+  content: { … },
+  variants: { … },
+  render ({ data }) { … }
+})
+```
+
+- **`'dynamic'` (por defecto):** el camino actual. Chromium navega a
+  `/framekit/render/[id]`, carga Next y React, monta la plantilla, ejecuta sus
+  efectos y captura. Sirve para cualquier plantilla.
+- **`'static'`:** el servidor genera el HTML de la plantilla y Chromium solo
+  aplica CSS, carga fuentes e imágenes y captura. Sin JS en la página ni
+  hidratación: ~200–250 ms menos por captura normal (`load` + `ready` miden
+  ~300 ms en un OG de ~700 ms).
+
+El autor de la plantilla es quien decide, porque es quien sabe si su plantilla
+mide, dibuja o carga algo en el cliente. Que el valor por defecto sea
+`'dynamic'` garantiza que actualizar FrameKit no cambie la imagen de ninguna
+plantilla existente. No hay heurísticas ni cambio automático de modo.
+
+#### Contrato de una plantilla `'static'`
+
+`render` debe ser una función pura de `data`, `assets`, `variant`, `width` y
+`height`, con estilos de Tailwind, `style` en línea o el CSS global del
+proyecto. React la ejecuta **una sola vez en Node, sin DOM**.
+
+Compatible:
+
+- Clases de Tailwind (incluidas las del `@theme`), `style`, variables CSS.
+- Hooks que solo usan su valor inicial: `useState`, `useMemo`, `useRef`,
+  `useId`, `useContext`.
+- `<img>`, `url()` en CSS, SVG en línea, fuentes con `@font-face`.
+- Suspense, `lazy` y `use(promise)`: el render usa `prerender` de
+  `react-dom/static`, que espera a que se resuelva todo Suspense.
+- **El `QRCode` de `@mauriciodmo/framekit/qr`.** Envuelve `QRCodeSVG` de
+  `qrcode.react` y genera el SVG completo de forma síncrona. Verificado con
+  `prerenderToNodeStream`: sale un `<svg>` con el `<path>` del código y ningún
+  `<canvas>`. Restricción a futuro: el componente debe seguir siendo SVG
+  síncrono (no migrar a `QRCodeCanvas` ni a efectos) y la implementación
+  incluirá un test que lo renderice en servidor.
+
+Incompatible (estas plantillas deben quedarse en `'dynamic'`):
+
+| Falla con error en el servidor | Sale distinta sin error |
+|---|---|
+| Usar `window`, `document`, `navigator`, `localStorage`, `matchMedia` o `canvas` al renderizar o al importar | Ajustar texto midiendo con `useLayoutEffect`/`useEffect` (`react-textfit`, `use-fit-text`) |
+| Librerías que tocan el DOM al importarse | Dibujar en `<canvas>` en un efecto (Chart.js, ECharts, `QRCodeCanvas`) |
+| `useSyncExternalStore` sin `getServerSnapshot` | Estado calculado o datos cargados en un efecto |
+| | Posicionar elementos con `getBoundingClientRect` |
+| | CSS-in-JS que inyecta estilos en el navegador (styled-components, Emotion sin SSR) |
+| | CSS importado por la propia plantilla (`import './x.css'`, `*.module.css`): no está en el CSS del layout |
+| | Fuentes cargadas por JS (`FontFace`, webfontloader) |
+
+#### Errores y validación
+
+- **Sin fallback automático.** Si una plantilla `'static'` falla al
+  renderizarse en el servidor, la captura responde `500 render_failed` (con la
+  causa en el registro del servidor). La plantilla declaró su modo; cambiarlo en
+  silencio ocultaría el error.
+- **`framekit check`** renderiza en el servidor cada plantilla `'static'` con el
+  contenido de cada variante (sin Chromium). Así los fallos con error aparecen
+  antes de desplegar, también en `framekit build`.
+- Los fallos sin error no se detectan solos; son responsabilidad de quien
+  declara `'static'`. Para facilitarlo, se puede añadir más adelante un comando
+  opcional que capture la plantilla en ambos modos y compare los píxeles.
+- `validateTemplateDefinition` acepta solo `'static'` o `'dynamic'`.
+- La vista previa del editor de Studio no cambia: siempre renderiza en el
+  navegador.
+
+#### Implementación prevista
+
+1. `renderMode` en el tipo de plantilla y en la validación de la definición.
+2. Render en servidor con `prerenderToNodeStream` de `<TemplateCanvas …/>`
+   (que ya es puro), envuelto en un documento que reproduce **exactamente** los
+   atributos actuales de `<html>` y `<body>` (`lang`, `scheme-light`, y en el
+   `<body>` `bg-fk-ivory-200 font-[Arial,Helvetica,sans-serif]
+   text-fk-forest-400`). Las plantillas heredan esa fuente y ese color; si no
+   se reproducen, cambian píxeles.
+3. **CSS de Tailwind:** el mismo archivo compilado que usa hoy la página de
+   captura. El servidor pide una página mínima de Next que comparte el layout y
+   extrae sus `<link rel="stylesheet">`. En producción se guarda en caché; en
+   desarrollo se vuelve a pedir en cada captura para respetar HMR. Así no se
+   leen manifests internos de Next.
+4. El HTML se sirve **desde memoria con `route.fulfill`** en una URL del origen
+   interno (`/framekit/render-html/<n>`), igual que las imágenes de entrada. La
+   página queda en el mismo origen que hoy: rutas relativas (`/assets/…`,
+   `/framekit/render-input/…`) y reglas de mismo origen sin cambios. Se
+   descarta `page.setContent()`, que deja la página en `about:blank`.
+5. Se conservan la espera de `document.fonts.ready` y la decodificación de
+   `<img>`, el bloqueo de red, la captura por franjas y `Server-Timing`.
+6. `createRenderPage` y `/framekit/render/[id]` siguen existiendo: son el
+   camino `'dynamic'`.
+
+#### Verificación
+
+- Para cada plantilla de Studio, del template y del benchmark que sea pura:
+  hash de píxeles idéntico en `'static'` y `'dynamic'`.
+- Benchmark con `Server-Timing`: `load` + `ready` debe bajar de ~300 ms a menos
+  de ~80 ms en OG e Instagram.
+- e2e, smoke de tarballs y build de Docker.
+
+#### Documentación al implementar
+
+- Referencia de `defineTemplate` en `apps/docs` (EN y ES): campo `renderMode`,
+  valor por defecto, contrato de `'static'` y tabla de casos incompatibles.
+- Skill `fk-templates` en `Docs/skills/`.
+- `CHANGELOG.md`: nueva opción, no breaking.
 
 ### Fase 2 — Desacoplar Studio de Next (1.x, no breaking)
 
