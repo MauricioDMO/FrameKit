@@ -42,6 +42,13 @@ the MCP server, see the
 - `renderTemplateImage` from `@mauriciodmo/framekit/server` accepts an optional
   `preview: { scale, region?, quality? }`. With it, the function returns one
   scaled-down JPEG capture instead of the full-resolution PNG.
+- `create-framekit` asks, in a multiple selection, which MCP clients to
+  configure for the new project: OpenCode, Codex, or Claude Code. It writes
+  `opencode.json`, `.codex/config.toml`, or `.mcp.json` pointing at
+  `http://localhost:3000/api/mcp`, with the API token read from
+  `FRAMEKIT_TOKEN`. The default configures none; `--mcp opencode,codex,claude-code`,
+  `--mcp all`, or `--mcp none` selects them non-interactively, and `-y` or `-n`
+  alone configures none.
 - Generated projects include an `fk-render` agent skill that documents the
   render API, curl usage, and MCP client setup. It bundles a dependency-free
   `scripts/render.mjs` that renders a template and saves the PNG locally.

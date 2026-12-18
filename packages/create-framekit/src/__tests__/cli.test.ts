@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -42,6 +42,43 @@ describe('create-framekit project helpers', () => {
       'fk-studio',
       'fk-templates'
     ])
+    for (const file of ['opencode.json', '.mcp.json', '.codex']) {
+      await expect(access(path.join(destination, file))).rejects.toThrow()
+    }
+  })
+
+  it('writes MCP client configuration for the selected clients', async () => {
+    const root = await createTemporaryDirectory('create-framekit-mcp-')
+    const destination = await createProject(path.join(root, 'project'), 'pnpm', {
+      installDependencies: false,
+      runApproveBuilds: false,
+      initGit: false,
+      mcpClients: ['opencode', 'codex', 'claude-code']
+    })
+    const url = 'http://localhost:3000/api/mcp'
+
+    const opencode = JSON.parse(await readFile(path.join(destination, 'opencode.json'), 'utf8'))
+    expect(opencode.mcp.servers.framekit).toEqual({
+      type: 'remote',
+      url,
+      oauth: false,
+      headers: { Authorization: 'Bearer {env:FRAMEKIT_TOKEN}' }
+    })
+
+    const claude = JSON.parse(await readFile(path.join(destination, '.mcp.json'), 'utf8'))
+    expect(claude.mcpServers.framekit).toEqual({
+      type: 'http',
+      url,
+      // eslint-disable-next-line no-template-curly-in-string -- Claude Code expands this literally
+      headers: { Authorization: 'Bearer ${FRAMEKIT_TOKEN:-}' }
+    })
+
+    const codex = (await readFile(path.join(destination, '.codex', 'config.toml'), 'utf8')).split('\n')
+    expect(codex).toEqual(expect.arrayContaining([
+      '[mcp_servers.framekit]',
+      `url = "${url}"`,
+      'bearer_token_env_var = "FRAMEKIT_TOKEN"'
+    ]))
   })
 
   it('rejects an existing destination', async () => {

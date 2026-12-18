@@ -60,10 +60,11 @@ explains where each piece belongs.
 
 ## CLI options
 
-The creator can install dependencies, initialize Git, accept or reject prompts
+The creator can install dependencies, initialize Git, configure the FrameKit MCP
+server for OpenCode, Codex, or Claude Code, accept or reject prompts
 non-interactively, and refresh the official FrameKit skills. See the
 [`create-framekit` CLI reference](https://framekit.mauriciodmo.com/en/users/reference/cli/create-framekit)
-for `-y`, `-n`, `update-skills`, and recovery options.
+for `-y`, `-n`, `--mcp`, `update-skills`, and recovery options.
 
 To refresh the skills in an existing project:
 

@@ -76,7 +76,13 @@ Image fields accept a base64 data URL, a root-relative `/assets/...` or
 
 ## Connect an MCP client
 
-Point a Streamable HTTP client at `<origin>/api/mcp`:
+Check the project root first: `create-framekit` may have written `opencode.json`
+(OpenCode), `.codex/config.toml` (Codex), or `.mcp.json` (Claude Code). They
+point at `http://localhost:3000/api/mcp` and read the token from
+`FRAMEKIT_TOKEN`, which only an auth-enabled server needs. Codex loads its file
+only in a trusted project; Claude Code asks to approve `.mcp.json` servers.
+
+Otherwise, point a Streamable HTTP client at `<origin>/api/mcp`:
 
 ```json
 {

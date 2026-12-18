@@ -1,6 +1,7 @@
 import { cp, lstat, mkdir, readdir, rename, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import { writeMcpClientConfigs, type McpClient } from './mcp-clients.js'
 import type { PackageManager } from './prompts.js'
 import {
   installDependencies,
@@ -28,6 +29,7 @@ export async function createProject (
     installDependencies: boolean
     runApproveBuilds: boolean
     initGit: boolean
+    mcpClients?: readonly McpClient[]
   }
 ): Promise<string> {
   const target = path.resolve(process.cwd(), projectName)
@@ -46,6 +48,8 @@ export async function createProject (
     const pnpmWorkspace = path.join(target, 'pnpm-workspace.yaml')
     await rm(pnpmWorkspace, { force: true })
   }
+
+  await writeMcpClientConfigs(target, options.mcpClients ?? [])
 
   if (options.installDependencies) {
     await installDependencies(pm, target)
