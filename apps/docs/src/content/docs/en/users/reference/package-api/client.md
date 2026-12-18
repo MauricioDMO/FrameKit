@@ -20,8 +20,10 @@ Keep the factory call in a module marked `'use client'`:
 import { createRenderClient } from '@mauriciodmo/framekit/client'
 import { templates } from '@framekit/generated/templates'
 
-export const RenderClient = createRenderClient(templates)
+export const BrowserRenderClient = createRenderClient(templates)
 ```
+
+Generated projects keep this call in `src/generated/framekit/browser-render-client.tsx`; `render-client.tsx` passes it to `createServerRenderClient`, which uses it for templates that are not `renderMode: 'static'`.
 
 `@framekit/generated/templates` is the generated consumer-project alias. Run `framekit generate` before importing it.
 

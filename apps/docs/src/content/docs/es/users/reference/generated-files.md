@@ -14,12 +14,13 @@ FrameKit genera archivos locales del proyecto a partir de la fuente mantenida en
 ```text
 src/generated/framekit/
 ├── brands.ts
+├── browser-render-client.tsx
 ├── render-client.tsx
 ├── studio-client.tsx
 └── templates.ts
 ```
 
-`templates.ts` exporta el arreglo `templates` generado. Cada entrada del registro contiene el slug de la plantilla y los segmentos de su ruta, metadatos validados, dimensiones, variantes, claves de variantes ordenadas según su declaración, un manifiesto de recursos y una función `load` diferida para la definición de la plantilla. `brands.ts` se genera a partir de los componentes de marca del proyecto. Los dos archivos de cliente vinculan los catálogos generados con los puntos de entrada públicos de Studio y del cliente.
+`templates.ts` exporta el arreglo `templates` generado. Cada entrada del registro contiene el slug de la plantilla y los segmentos de su ruta, metadatos validados, dimensiones, variantes, claves de variantes ordenadas según su declaración, un manifiesto de recursos y una función `load` diferida para la definición de la plantilla. `brands.ts` se genera a partir de los componentes de marca del proyecto. `studio-client.tsx` vincula los catálogos generados con el punto de entrada público de Studio. `render-client.tsx` es un módulo de servidor para la página privada de render: renderiza en el servidor las plantillas con `renderMode: 'static'` y entrega las demás al componente `'use client'` de `browser-render-client.tsx`.
 
 El registro generado es una superficie de integración para el proyecto generado, no una superficie de autoría de plantillas. No edites manualmente los archivos de `src/generated/framekit/`; actualiza las plantillas de origen o los componentes de marca y vuelve a generar.
 

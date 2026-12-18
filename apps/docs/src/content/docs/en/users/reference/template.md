@@ -32,7 +32,7 @@ export default defineTemplate({
 })
 ```
 
-The accepted top-level keys are `meta`, `width`, `height`, `fields`, `variants`, `content`, and `render`. Unsupported properties are rejected. `meta` and `variants` are required. `content` must have at least one entry, and `render` must be a function.
+The accepted top-level keys are `meta`, `width`, `height`, `fields`, `variants`, `content`, `renderMode`, and `render`. Unsupported properties are rejected. `meta` and `variants` are required. `content` must have at least one entry, and `render` must be a function. `renderMode` is optional; see [render mode](#render-mode).
 
 ### Metadata
 
@@ -201,6 +201,63 @@ type Props = TemplateRenderProps
 
 The renderer returns a React node and should use the supplied fixed dimensions for its output canvas. It does not receive field descriptors, edits, or locale state.
 
+## Render mode
+
+`renderMode` controls how image exports capture the template. It accepts `'static'` or `'dynamic'`. When it is omitted, the mode is `'dynamic'`. Studio's editor preview always renders in the browser, whatever the mode.
+
+```tsx
+export default defineTemplate({
+  meta: { title: 'Square promotion' },
+  width: 1080,
+  height: 1080,
+  renderMode: 'static',
+  fields: { title: field.text({ label: 'Title' }) },
+  variants: { default: 'en' },
+  content: { en: { title: 'Hello' } },
+  render ({ data, width, height }) {
+    return <article style={{ width, height }}>{data.title}</article>
+  }
+})
+```
+
+| Mode | How an export is captured | Choose it when |
+| --- | --- | --- |
+| `'dynamic'` (default) | The capture browser loads the render page with its JavaScript, mounts the template, runs its effects, and then captures it. | The template measures, draws, or loads anything in the browser, or you have not checked that it is pure. |
+| `'static'` | The server renders the template once as a React Server Component. The capture browser loads that HTML without any JavaScript and only applies CSS, loads fonts and images, and captures it. A normal export (1200×630 or 1440×1440) is about 120 ms faster. | `render` is a pure function of its props. |
+
+FrameKit never chooses or switches the mode for you. Because the default is `'dynamic'`, upgrading FrameKit does not change the output of an existing template.
+
+### The `'static'` contract
+
+`render` must be a pure function of `data`, `assets`, `variant`, `width`, and `height`, styled with Tailwind classes, `style`, or the project's global CSS. React runs it once on the server, without a DOM. The page keeps the same document, `<html>` and `<body>` styles, and stylesheets as a dynamic capture, so a pure template produces identical pixels in both modes.
+
+These work in a static template:
+
+- Tailwind classes, including `@theme` tokens, `style`, and CSS variables.
+- `<img>`, CSS `url()`, inline SVG, and fonts declared with `@font-face`.
+- `useMemo`, `useId`, `use(promise)`, `lazy`, async components, and `<Suspense>`. The capture waits until every Suspense boundary has finished.
+- Client components (`'use client'`), which render with their initial state. Their effects never run.
+- `QRCode` from `@mauriciodmo/framekit/qr`, which generates its SVG synchronously.
+
+Template modules are also loaded by the server's image route, where React Server Components rules apply. Importing `useState`, `useEffect`, or other client-only hooks directly in a template file fails the Next.js build in either mode; move that code into a `'use client'` component.
+
+Keep these templates in `'dynamic'`:
+
+| Fails with an error on the server | Renders differently, without an error |
+| --- | --- |
+| Using `window`, `document`, `navigator`, `localStorage`, `matchMedia`, or `canvas` while rendering or importing | Fitting text by measuring it in `useLayoutEffect` or `useEffect` (`react-textfit`, `use-fit-text`) |
+| Libraries that touch the DOM when they are imported | Drawing on a `<canvas>` in an effect (Chart.js, ECharts, `QRCodeCanvas`) |
+| `useSyncExternalStore` without `getServerSnapshot` | State computed, or data loaded, in an effect |
+| | Positioning elements with `getBoundingClientRect` |
+| | CSS-in-JS that injects styles in the browser (styled-components, Emotion without SSR) |
+| | Fonts loaded by JavaScript (`FontFace`, webfontloader) |
+
+### Errors
+
+There is no automatic fallback. If a static template throws while it renders on the server, the export responds `500 render_failed`, and the cause is written to the server log. Switching the mode silently would hide the error.
+
+`framekit check`, and therefore `framekit build`, renders every static template on the server with each content variant, without a browser, so errors thrown while rendering appear before deployment. Differences that do not throw are not detected; compare an export in both modes before declaring a template `'static'`.
+
 ## Discovery and generated registry
 
 Templates are discovered recursively below `src/templates/`. Hidden directories and directories beginning with `_` are skipped. Other segments must match `^[a-z0-9]+(?:-[a-z0-9]+)*$`. A directory containing `template.tsx` is a template boundary. Its slash-separated path becomes `slug`, and discovered templates are sorted by slug.
@@ -249,4 +306,4 @@ The CLI check validates every discovered template and every content variant:
 pnpm framekit check
 ```
 
-It generates first, resolves each variant with no edits, and validates the resolved data. `pnpm framekit dev`, `pnpm framekit check`, and `pnpm framekit build` generate automatically. `pnpm framekit start` reads existing build output and does not generate.
+It generates first, resolves each variant with no edits, and validates the resolved data. For templates with `renderMode: 'static'`, it also renders each variant on the server and reports `static render failed` with the error message when rendering throws. `pnpm framekit dev`, `pnpm framekit check`, and `pnpm framekit build` generate automatically. `pnpm framekit start` reads existing build output and does not generate.

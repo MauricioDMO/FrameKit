@@ -32,7 +32,7 @@ export default defineTemplate({
 })
 ```
 
-Las claves de nivel superior aceptadas son `meta`, `width`, `height`, `fields`, `variants`, `content` y `render`. Las propiedades no compatibles se rechazan. `meta` y `variants` son obligatorias. `content` debe tener al menos una entrada y `render` debe ser una función.
+Las claves de nivel superior aceptadas son `meta`, `width`, `height`, `fields`, `variants`, `content`, `renderMode` y `render`. Las propiedades no compatibles se rechazan. `meta` y `variants` son obligatorias. `content` debe tener al menos una entrada y `render` debe ser una función. `renderMode` es opcional; consulta [modo de render](#modo-de-render).
 
 ### Metadatos
 
@@ -201,6 +201,63 @@ type Props = TemplateRenderProps
 
 El renderizador devuelve un nodo de React y debe usar las dimensiones fijas proporcionadas para su lienzo de salida. No recibe descriptores de campos, ediciones ni el estado de localización.
 
+## Modo de render
+
+`renderMode` controla cómo se captura la plantilla al exportar imágenes. Acepta `'static'` o `'dynamic'`. Si se omite, el modo es `'dynamic'`. La vista previa del editor de Studio siempre renderiza en el navegador, sea cual sea el modo.
+
+```tsx
+export default defineTemplate({
+  meta: { title: 'Promoción cuadrada' },
+  width: 1080,
+  height: 1080,
+  renderMode: 'static',
+  fields: { title: field.text({ label: 'Título' }) },
+  variants: { default: 'es' },
+  content: { es: { title: 'Hola' } },
+  render ({ data, width, height }) {
+    return <article style={{ width, height }}>{data.title}</article>
+  }
+})
+```
+
+| Modo | Cómo se captura una exportación | Elígelo cuando |
+| --- | --- | --- |
+| `'dynamic'` (por defecto) | El navegador de captura carga la página de render con su JavaScript, monta la plantilla, ejecuta sus efectos y después la captura. | La plantilla mide, dibuja o carga algo en el navegador, o todavía no has comprobado que sea pura. |
+| `'static'` | El servidor renderiza la plantilla una vez como React Server Component. El navegador de captura carga ese HTML sin JavaScript y solo aplica el CSS, carga fuentes e imágenes y la captura. Una exportación normal (1200×630 o 1440×1440) tarda unos 120 ms menos. | `render` es una función pura de sus props. |
+
+FrameKit nunca elige ni cambia el modo por su cuenta. Como el valor por defecto es `'dynamic'`, actualizar FrameKit no cambia la imagen de ninguna plantilla existente.
+
+### Contrato de `'static'`
+
+`render` debe ser una función pura de `data`, `assets`, `variant`, `width` y `height`, con estilos de clases de Tailwind, `style` o el CSS global del proyecto. React la ejecuta una sola vez en el servidor, sin DOM. La página conserva el mismo documento, los mismos estilos de `<html>` y `<body>` y las mismas hojas de estilo que una captura dinámica, así que una plantilla pura produce píxeles idénticos en ambos modos.
+
+Funciona en una plantilla estática:
+
+- Clases de Tailwind, incluidos los tokens de `@theme`, `style` y variables CSS.
+- `<img>`, `url()` en CSS, SVG en línea y fuentes declaradas con `@font-face`.
+- `useMemo`, `useId`, `use(promise)`, `lazy`, componentes asíncronos y `<Suspense>`. La captura espera a que termine cada límite de Suspense.
+- Componentes de cliente (`'use client'`), que se renderizan con su estado inicial. Sus efectos nunca se ejecutan.
+- `QRCode` de `@mauriciodmo/framekit/qr`, que genera su SVG de forma síncrona.
+
+La ruta de imágenes del servidor también carga los módulos de plantilla, y ahí se aplican las reglas de React Server Components. Importar `useState`, `useEffect` u otros hooks exclusivos del cliente directamente en un archivo de plantilla hace fallar el build de Next.js en cualquiera de los dos modos; mueve ese código a un componente `'use client'`.
+
+Estas plantillas deben quedarse en `'dynamic'`:
+
+| Falla con un error en el servidor | Sale distinta, sin error |
+| --- | --- |
+| Usar `window`, `document`, `navigator`, `localStorage`, `matchMedia` o `canvas` al renderizar o al importar | Ajustar texto midiéndolo en `useLayoutEffect` o `useEffect` (`react-textfit`, `use-fit-text`) |
+| Librerías que tocan el DOM al importarse | Dibujar en un `<canvas>` en un efecto (Chart.js, ECharts, `QRCodeCanvas`) |
+| `useSyncExternalStore` sin `getServerSnapshot` | Estado calculado, o datos cargados, en un efecto |
+| | Posicionar elementos con `getBoundingClientRect` |
+| | CSS-in-JS que inyecta estilos en el navegador (styled-components, Emotion sin SSR) |
+| | Fuentes cargadas por JavaScript (`FontFace`, webfontloader) |
+
+### Errores
+
+No hay fallback automático. Si una plantilla estática lanza un error al renderizarse en el servidor, la exportación responde `500 render_failed` y la causa queda en el registro del servidor. Cambiar de modo en silencio ocultaría el error.
+
+`framekit check`, y por tanto `framekit build`, renderiza en el servidor cada plantilla estática con cada variante de contenido, sin navegador, así que los errores al renderizar aparecen antes de desplegar. Las diferencias que no lanzan errores no se detectan; compara una exportación en ambos modos antes de declarar una plantilla `'static'`.
+
 ## Descubrimiento y registro generado
 
 Las plantillas se descubren recursivamente debajo de `src/templates/`. Se omiten los directorios ocultos y los directorios cuyo nombre comienza por `_`. Los demás segmentos deben coincidir con `^[a-z0-9]+(?:-[a-z0-9]+)*$`. Un directorio que contiene `template.tsx` es un límite de plantilla. Su ruta separada por barras se convierte en `slug`, y las plantillas descubiertas se ordenan por `slug`.
@@ -249,4 +306,4 @@ La comprobación de la CLI valida cada plantilla descubierta y cada variante de 
 pnpm framekit check
 ```
 
-Primero genera, resuelve cada variante sin ediciones y valida los datos resueltos. `pnpm framekit dev`, `pnpm framekit check` y `pnpm framekit build` generan automáticamente. `pnpm framekit start` lee los artefactos de compilación existentes y no genera.
+Primero genera, resuelve cada variante sin ediciones y valida los datos resueltos. En las plantillas con `renderMode: 'static'`, además renderiza cada variante en el servidor e informa `static render failed` con el mensaje de error cuando el render falla. `pnpm framekit dev`, `pnpm framekit check` y `pnpm framekit build` generan automáticamente. `pnpm framekit start` lee los artefactos de compilación existentes y no genera.

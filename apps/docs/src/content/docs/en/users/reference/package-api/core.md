@@ -17,7 +17,7 @@ The root entrypoint owns the template contract: definition builders, field build
 - `validateTemplateBase`, `validateTemplateDefinition`, and `validateTemplateData` validate definitions and resolved values.
 - `resolveTemplateData`, `getVariants`, and `getDefaultValues` provide data and variant helpers.
 - `Markdown` renders the supported lightweight markdown subset.
-- Public types include `TemplateDefinition`, `TemplateBase`, `TemplateRegistryEntry`, `TemplateRenderProps`, `InferTemplateData`, field descriptors, asset manifests, variants, and validation errors.
+- Public types include `TemplateDefinition`, `TemplateBase`, `TemplateRegistryEntry`, `TemplateRenderMode`, `TemplateRenderProps`, `InferTemplateData`, field descriptors, asset manifests, variants, and validation errors.
 
 ## Minimal example
 

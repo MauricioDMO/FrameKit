@@ -17,7 +17,7 @@ El punto de entrada raíz define el contrato de las plantillas: constructores de
 - `validateTemplateBase`, `validateTemplateDefinition` y `validateTemplateData` validan las definiciones y los valores resueltos.
 - `resolveTemplateData`, `getVariants` y `getDefaultValues` proporcionan funciones auxiliares de datos y variantes.
 - `Markdown` renderiza el subconjunto ligero de Markdown compatible.
-- Los tipos públicos incluyen `TemplateDefinition`, `TemplateBase`, `TemplateRegistryEntry`, `TemplateRenderProps`, `InferTemplateData`, descriptores de campos, manifiestos de recursos, variantes y errores de validación.
+- Los tipos públicos incluyen `TemplateDefinition`, `TemplateBase`, `TemplateRegistryEntry`, `TemplateRenderMode`, `TemplateRenderProps`, `InferTemplateData`, descriptores de campos, manifiestos de recursos, variantes y errores de validación.
 
 ## Ejemplo mínimo
 

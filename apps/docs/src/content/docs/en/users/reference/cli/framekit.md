@@ -26,6 +26,7 @@ Scans `src/templates` and writes the project-local generated modules under `src/
 - `brands.ts`
 - `studio-client.tsx`
 - `render-client.tsx`
+- `browser-render-client.tsx`
 
 It also synchronizes discovered template assets under `public/framekit/templates/`. The command requires at least one discovered template.
 
@@ -35,7 +36,7 @@ pnpm framekit generate
 
 ## `framekit check`
 
-Runs `generate` first, then validates every discovered template definition and every declared content variant. It uses a temporary checker under `.framekit/`, removes that temporary directory after the check, and reports structured validation errors. It is not a TypeScript typecheck and does not render PNG output.
+Runs `generate` first, then validates every discovered template definition and every declared content variant. It uses a temporary checker under `.framekit/`, removes that temporary directory after the check, and reports structured validation errors. Templates with `renderMode: 'static'` are also rendered on the server for every variant, without a browser; an error thrown while rendering is reported as `static render failed`. It is not a TypeScript typecheck and does not render PNG output.
 
 ```bash
 pnpm framekit check

@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Added
+
+- Templates accept an optional `renderMode: 'static' | 'dynamic'` in
+  `defineTemplate`. `'dynamic'`, the default when omitted, keeps the current
+  export path, so existing templates render exactly as before. `'static'`
+  renders the template once on the server as a React Server Component and the
+  capture browser loads it without JavaScript or hydration, cutting about
+  120 ms from a normal export. `render` must then be a pure function of its
+  props: templates that measure layout, draw on a canvas, or use browser APIs
+  must stay `'dynamic'`. There is no automatic fallback: a static template that
+  throws while rendering returns `500 render_failed` with the cause in the
+  server log, and `framekit check` and `framekit build` render every static
+  template with each content variant so those errors appear before deployment.
+  See the [template reference](https://framekit.mauriciodmo.com/en/users/reference/template#render-mode).
+- `framekit generate` writes `browser-render-client.tsx` next to
+  `render-client.tsx`, which is now a server module built with the new
+  `createServerRenderClient` export of `@mauriciodmo/framekit/server`. Existing
+  render pages need no change. `renderTemplateImage` accepts the template's
+  `renderMode`.
+
 ### Changed
 
 - Large image exports render 2–4× faster and Chromium's peak memory drops by

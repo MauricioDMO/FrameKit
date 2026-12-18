@@ -40,7 +40,8 @@ simple request instead of adding fields, variants, or abstractions for later.
 3. Decide what users edit. Keep fixed branding and layout out of fields. Read [Template Fields](references/fields.md) and [Image Fields](references/image-fields.md).
 4. Start with one inline `template.tsx` using `defineTemplate`, including required `meta.title`, dimensions, fields, at least one content variant, and `render`.
 5. Build from the render props `data`, `assets`, `variant`, `width`, and `height`. Use Tailwind classes for static styling; reserve inline styles for runtime values and computed dimensions. Do not use viewport-relative measurements (see Template rules).
-6. Run `framekit check`; for visual work, inspect Studio with `framekit dev` and export PNG when appearance matters.
+6. Choose `renderMode`: `'static'` when `render` and everything it renders is a pure function of its props (faster exports); otherwise `'dynamic'`, the default. Read [Render Mode](references/render-mode.md) before deciding or changing it.
+7. Run `framekit check`; for visual work, inspect Studio with `framekit dev` and export PNG when appearance matters.
 
 `framekit dev` generates the canonical `templates` registry before starting Studio
 and regenerates it when files below `src/templates` change. `framekit check` and
@@ -53,6 +54,7 @@ second registry.
 
 - Every field needs a non-empty `label`; `required` defaults to `true`. See [Template Fields](references/fields.md).
 - Every `defineTemplate` requires `meta` with a non-empty `title`, for example `meta: { title: 'Social card' }`.
+- `renderMode` is optional: `'dynamic'` (default) mounts the template in the browser and runs its effects; `'static'` renders it once on the server with no JavaScript in the page. Use `'static'` only for pure templates, never switch a mode silently to hide a `render_failed`, and keep templates with effects, layout measurement, canvas, or browser APIs in `'dynamic'`. See [Render Mode](references/render-mode.md).
 - `Markdown` is opt-in; see [FrameKit Markdown](references/markdown.md).
 - Use the installed icon libraries; see [Iconography](references/icons.md).
 - Do not use viewport-relative measurements: `vh`, `vw`, `dvh`, `svh`, `lvh`, `vmin`, `vmax`, `h-screen`, `min-h-screen`, `w-screen`, `position: fixed`, `bg-fixed`, or `window.innerWidth`/`innerHeight`. The viewport never matches the canvas reliably: Studio previews in the editor window, and exports above 4 megapixels (for example 3840×2160) are captured in strips, so `100vh` measures a strip and fixed elements repeat. Size from `width`/`height`, canvas percentages, or fixed pixels.

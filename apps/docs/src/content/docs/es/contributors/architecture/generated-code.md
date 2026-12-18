@@ -21,6 +21,8 @@ flowchart LR
   assetSync --> publicAssets["public/framekit/templates/**"]
   registry --> studioClient["src/generated/framekit/studio-client.tsx"]
   registry --> renderClient["src/generated/framekit/render-client.tsx"]
+  registry --> browserRenderClient["src/generated/framekit/browser-render-client.tsx"]
+  browserRenderClient --> renderClient
   brands --> studioClient
 ```
 
@@ -40,6 +42,7 @@ El proyecto generado canónico contiene:
 ```text
 src/generated/framekit/
 ├── brands.ts
+├── browser-render-client.tsx
 ├── render-client.tsx
 ├── studio-client.tsx
 └── templates.ts
@@ -48,7 +51,7 @@ public/framekit/templates/
 └── <template-slug>/...
 ```
 
-`templates.ts` contiene metadatos de `TemplateRegistryEntry`, assets y cargadores diferidos de definiciones. `studio-client.tsx` vincula los registros con `FrameKitStudio`; `render-client.tsx` vincula el registro de plantillas con `createRenderClient`. Estos grafos de cliente están separados intencionalmente: el cliente de render no importa Studio ni el registro de marcas.
+`templates.ts` contiene metadatos de `TemplateRegistryEntry`, assets y cargadores diferidos de definiciones. `studio-client.tsx` vincula los registros con `FrameKitStudio`; `browser-render-client.tsx` (`'use client'`) vincula el registro de plantillas con `createRenderClient`. `render-client.tsx` es un módulo de servidor que pasa el registro y ese cliente del navegador a `createServerRenderClient`: las plantillas declaradas con `renderMode: 'static'` se renderizan ahí como React Server Components y las demás pasan al cliente del navegador. Estos grafos están separados intencionalmente: los clientes de render no importan Studio ni el registro de marcas.
 
 Los archivos de assets se copian únicamente desde los directorios de assets de plantilla compatibles. El árbol público generado se puede eliminar y regenerar. Otros archivos públicos no se eliminan durante esta sincronización.
 
