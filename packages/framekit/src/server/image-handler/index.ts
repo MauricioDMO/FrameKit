@@ -73,7 +73,7 @@ function createStudioImageHandlerInternal (
       throwIfAborted(deadline)
 
       const timings: RenderTimings = {}
-      const bytes = await awaitWithAbort(() => renderTemplateImage({ payload, config, signal: deadline.signal, inputImages, timings }), deadline.signal)
+      const bytes = await awaitWithAbort(() => renderTemplateImage({ payload, config, signal: deadline.signal, inputImages, timings, renderMode: definition.renderMode }), deadline.signal)
       throwIfAborted(deadline)
       return successResponse(entry.slug, bytes, timings)
     } catch (error) {

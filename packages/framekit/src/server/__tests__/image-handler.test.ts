@@ -252,6 +252,15 @@ describe('createStudioImageHandler', () => {
     expect(mocks.render).not.toHaveBeenCalled()
   })
 
+  it('renders with the template renderMode', async () => {
+    const entry = createEntry({ load: vi.fn(async () => ({ default: { ...definition, renderMode: 'static' as const } })) })
+
+    const response = await createStudioImageHandler([entry])(requestFor({ template: entry.slug }))
+
+    expect(response.status).toBe(200)
+    expect(mocks.render).toHaveBeenCalledWith(expect.objectContaining({ renderMode: 'static' }))
+  })
+
   it('prepares inputs before rendering and passes one signal through the pipeline', async () => {
     const entry = createEntry()
     const preparedAssets: TemplateAssetManifest = { common: { logo: '/logo.png' }, variants: { es: {} } }

@@ -1,9 +1,11 @@
 import type { ReactElement } from 'react'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { defineTemplate, field } from '@/index'
 import { createRenderJob } from '@/server/render-job'
-import { createRenderPage } from '@/server/render-page'
-import type { ResolvedRenderPayload } from '@/types'
+import { createRenderPage, createServerRenderClient } from '@/server/render-page'
+import type { ResolvedRenderPayload, TemplateDefinition, TemplateRegistryEntry, TemplateRenderMode } from '@/types'
 
 const pageMocks = vi.hoisted(() => {
   const notFoundError = new Error('NEXT_NOT_FOUND')
@@ -101,5 +103,68 @@ describe('private render page helper', () => {
 
     await expect(renderPage(job.id)).rejects.toBe(pageMocks.notFoundError)
     expect(pageMocks.notFound).toHaveBeenCalledOnce()
+  })
+})
+
+describe('server render client', () => {
+  function serverTemplate (renderMode: TemplateRenderMode | undefined, render: (title: string) => string = (title) => title) {
+    return defineTemplate({
+      meta: { title: 'Server render test' },
+      width: 320,
+      height: 180,
+      fields: { title: field.text({ label: 'Title' }) },
+      content: { en: { title: 'Default' } },
+      variants: { default: 'en' },
+      renderMode,
+      render: ({ data }) => <h1>{render(data.title)}</h1>
+    })
+  }
+
+  const staticPayload: ResolvedRenderPayload = {
+    template: 'render-page/static',
+    variant: 'en',
+    data: { title: 'Rendered on the server' },
+    assets: { common: {}, variants: { en: {} } },
+    width: 320,
+    height: 180
+  }
+
+  const BrowserRenderClient = vi.fn(({ payload }: RenderClientProps) => <div data-browser={payload.template} />)
+
+  function clientFor (definition: TemplateDefinition) {
+    const entry = { slug: staticPayload.template, load: async () => ({ default: definition }) } as TemplateRegistryEntry
+    return createServerRenderClient([entry], BrowserRenderClient)
+  }
+
+  it('renders a static template on the server without the browser client', async () => {
+    const element = await clientFor(serverTemplate('static'))({ payload: staticPayload })
+    const html = renderToString(element)
+
+    expect(html).toMatch(/^<main data-framekit-render-state="ready" data-framekit-render-mode="static"><div data-framekit-render-root[^>]*style="width:320px;height:180px"><h1>Rendered on the server<\/h1><\/div><\/main>$/)
+    expect(BrowserRenderClient).not.toHaveBeenCalled()
+  })
+
+  it.each(['dynamic', undefined] as const)('hands a %s template to the browser client', async (renderMode) => {
+    const element = await clientFor(serverTemplate(renderMode))({ payload: staticPayload }) as ReactElement<RenderClientProps>
+
+    expect(element.type).toBe(BrowserRenderClient)
+    expect(element.props.payload).toBe(staticPayload)
+  })
+
+  it.each([
+    ['dimensions', { width: 321 }],
+    ['inherited variant name', { variant: 'toString' }]
+  ])('reports a job that does not match the static definition %s', async (_name, changes) => {
+    const element = await clientFor(serverTemplate('static'))({ payload: { ...staticPayload, ...changes } })
+
+    expect(renderToString(element)).toBe('<main data-framekit-render-state="error" data-framekit-render-error="job_definition_mismatch"></main>')
+  })
+
+  it('lets a static render error fail the page instead of falling back to the browser', async () => {
+    const definition = serverTemplate('static', () => { throw new Error('static render exploded') })
+    const element = await clientFor(definition)({ payload: staticPayload })
+
+    expect(() => renderToString(element)).toThrow('static render exploded')
+    expect(BrowserRenderClient).not.toHaveBeenCalled()
   })
 })

@@ -67,6 +67,7 @@ export function validateTemplateDefinition(definition) {
     exports: {
       '.': './index.js',
       './client': './client.js',
+      './server': './server.js',
       './studio': './studio.js'
     }
   }))
@@ -75,6 +76,11 @@ export function validateTemplateDefinition(definition) {
   await writeFile(path.join(framekitPackage, 'client.js'), `
 export function createRenderClient(templates) {
   return { marker: 'render-client', templates }
+}
+`)
+  await writeFile(path.join(framekitPackage, 'server.js'), `
+export function createServerRenderClient(templates, BrowserRenderClient) {
+  return { marker: 'server-render-client', templates, browser: BrowserRenderClient }
 }
 `)
   await writeFile(path.join(framekitPackage, 'studio.js'), `
@@ -149,6 +155,7 @@ async function executeGeneratedLoaders (root: string): Promise<{
   studioUserWithoutUser: Record<string, unknown> | null
   studioUser: Record<string, unknown>
   renderTemplateSlugs: string[]
+  browserRenderTemplateSlugs: string[]
 }> {
   const outputDirectory = path.join(root, 'src', 'generated', 'framekit')
   const runner = path.join(root, 'inspect-generated.mts')
@@ -188,6 +195,7 @@ console.log(JSON.stringify({
   studioUserWithoutUser: studioElementWithoutUser.props.user ?? null,
   studioUser: studioElementWithUser.props.user,
   renderTemplateSlugs: renderClientModule.RenderClient.templates.map(({ slug }) => slug),
+  browserRenderTemplateSlugs: renderClientModule.RenderClient.browser.templates.map(({ slug }) => slug),
 }))
 `, 'utf8')
 
@@ -296,6 +304,7 @@ describe('writeTemplateModule', () => {
       const generatedBrands = await readFile(path.join(generatedDirectory, 'brands.ts'), 'utf8')
       const generatedStudioClient = await readFile(path.join(generatedDirectory, 'studio-client.tsx'), 'utf8')
       const generatedRenderClient = await readFile(path.join(generatedDirectory, 'render-client.tsx'), 'utf8')
+      const generatedBrowserRenderClient = await readFile(path.join(generatedDirectory, 'browser-render-client.tsx'), 'utf8')
 
       expect(generatedTemplates).toContain('/* Archivo generado automáticamente. No modificar. */')
       expect(generatedBrands).toContain('/* Archivo generado automáticamente. No modificar. */')
@@ -306,9 +315,14 @@ describe('writeTemplateModule', () => {
       expect(generatedStudioClient).toContain("import { templates } from './templates'")
       expect(generatedStudioClient).toContain("import { brands } from './brands'")
       expect(generatedStudioClient).not.toContain('@mauriciodmo/framekit/server')
-      expect(generatedRenderClient).toContain("'use client'")
-      expect(generatedRenderClient).toContain("import { createRenderClient } from '@mauriciodmo/framekit/client'")
+      expect(generatedRenderClient).not.toContain("'use client'")
+      expect(generatedRenderClient).toContain("import { createServerRenderClient } from '@mauriciodmo/framekit/server'")
+      expect(generatedRenderClient).toContain("import { BrowserRenderClient } from './browser-render-client'")
       expect(generatedRenderClient).toContain("import { templates } from './templates'")
+      expect(generatedBrowserRenderClient).toContain("'use client'")
+      expect(generatedBrowserRenderClient).toContain("import { createRenderClient } from '@mauriciodmo/framekit/client'")
+      expect(generatedBrowserRenderClient).toContain("import { templates } from './templates'")
+      expect(generatedBrowserRenderClient).not.toContain('@mauriciodmo/framekit/server')
       expect(generatedRenderClient).not.toContain('./brands')
       expect(generatedRenderClient).not.toContain('@mauriciodmo/framekit/studio')
       expect(generatedStudioClient).not.toContain('@mauriciodmo/framekit/client')
@@ -420,13 +434,16 @@ describe('writeTemplateModule', () => {
       const generatedDirectory = path.join(root, 'src', 'generated', 'framekit')
       const studioClient = path.join(generatedDirectory, 'studio-client.tsx')
       const renderClient = path.join(generatedDirectory, 'render-client.tsx')
+      const browserRenderClient = path.join(generatedDirectory, 'browser-render-client.tsx')
       await rm(studioClient)
       await rm(renderClient)
+      await rm(browserRenderClient)
 
       await writeTemplateModule({ projectRoot: root })
 
       await expect(readFile(studioClient, 'utf8')).resolves.toContain("'use client'")
-      await expect(readFile(renderClient, 'utf8')).resolves.toContain("'use client'")
+      await expect(readFile(renderClient, 'utf8')).resolves.toContain('createServerRenderClient')
+      await expect(readFile(browserRenderClient, 'utf8')).resolves.toContain("'use client'")
       await expect(readFile(routeFile, 'utf8')).resolves.toBe('export default function Page() { return null }')
       await expect(readFile(configFile, 'utf8')).resolves.toBe('export default { distDir: \'custom\' }')
       await expect(readFile(sourceAsset, 'utf8')).resolves.toBe('source asset')
@@ -460,6 +477,7 @@ describe('writeTemplateModule', () => {
       expect(generated.studioBrandSlugs).toEqual([])
       expect(generated.studioTemplateSlugs).toEqual(['example'])
       expect(generated.renderTemplateSlugs).toEqual(['example'])
+      expect(generated.browserRenderTemplateSlugs).toEqual(['example'])
       expect(brandsSource).toContain('export const brands')
       expect(brandsSource).toMatch(/= \[\s*\]/)
       expect(studioSource).toContain("import { brands } from './brands'")

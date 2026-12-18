@@ -11,10 +11,15 @@ describe('validateTemplateDefinition', () => {
     ['missing metadata title', { meta: {} }, 'meta.title must be a non-empty string'],
     ['empty metadata title', { meta: { title: '  ' } }, 'meta.title must be a non-empty string'],
     ['missing variants', { variants: undefined }, 'variants must be a plain object'],
-    ['unknown top-level property', { version: 1 }, 'definition contains unknown property "version"']
+    ['unknown top-level property', { version: 1 }, 'definition contains unknown property "version"'],
+    ['unsupported renderMode', { renderMode: 'server' }, 'renderMode must be "static" or "dynamic"']
   ])('rejects a %s', (_name, definition, error) => {
     const candidate = definition === null || Array.isArray(definition) ? definition : { ...validDefinition(), ...definition }
     expect(validateTemplateDefinition(candidate)).toEqual({ success: false, error })
+  })
+
+  it.each(['static', 'dynamic'])('accepts renderMode %s', (renderMode) => {
+    expect(validateTemplateDefinition({ ...validDefinition(), renderMode }).success).toBe(true)
   })
 
   it.each([

@@ -185,8 +185,17 @@ export interface TemplateDefinition<
   Meta extends TemplateMeta = TemplateMeta,
   Variants extends TemplateVariants = TemplateVariants,
 > extends TemplateBase<Fields, Content, Width, Height, Meta, Variants> {
+  /** How image captures are rendered; omitted means `'dynamic'`. */
+  renderMode?: TemplateRenderMode
   render(props: TemplateRenderProps<TemplateBase<Fields, Content, Width, Height, Meta, Variants>>): ReactNode
 }
+
+/**
+ * `'dynamic'` mounts the template in the browser before capturing it, so client effects run.
+ * `'static'` renders the template once on the server and the browser only applies CSS, loads
+ * fonts and images, and captures; `render` must be a pure function of its props.
+ */
+export type TemplateRenderMode = 'static' | 'dynamic'
 
 export interface TemplateRegistryEntry {
   slug: string

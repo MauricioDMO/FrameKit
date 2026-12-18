@@ -1,9 +1,9 @@
 import { Buffer } from 'node:buffer'
 
-import type { BrowserContext, Page } from 'playwright-core'
+import type { BrowserContext, CDPSession, Page } from 'playwright-core'
 import sharp from 'sharp'
 
-import type { ResolvedRenderPayload } from '@/types'
+import type { ResolvedRenderPayload, TemplateRenderMode } from '@/types'
 import type { ImageRenderRuntimeConfig } from './config'
 import { ImageRenderError } from './errors'
 import { createRenderJob, deleteRenderJob } from './render-job'
@@ -75,7 +75,13 @@ export async function renderTemplateImage (options: {
   inputImages?: RenderInputImages
   /** Receives per-phase durations; useful for `Server-Timing` headers and benchmarks. */
   timings?: RenderTimings
+  /**
+   * The template's `renderMode`. `'static'` expects the render page to be rendered on the server
+   * (see `createServerRenderClient`) and blocks every script it references. Defaults to `'dynamic'`.
+   */
+  renderMode?: TemplateRenderMode
 }): Promise<Buffer> {
+  const staticRender = options.renderMode === 'static'
   let release: (() => void) | undefined
   let job: ReturnType<typeof createRenderJob> | undefined
   let renderUrl: string | undefined
@@ -164,6 +170,11 @@ export async function renderTemplateImage (options: {
         await route.abort()
         return
       }
+      // A static page is complete as served: skipping the Next.js bundle avoids hydration.
+      if (staticRender && request.resourceType() === 'script') {
+        await route.abort()
+        return
+      }
       const inputImage = navigation || request.method() !== 'GET'
         ? undefined
         : findInputImage(requestUrl, options.config.internalOrigin, options.inputImages)
@@ -184,19 +195,43 @@ export async function renderTemplateImage (options: {
     context.on('page', popup => { popup.close().catch(() => undefined) })
     page.on('download', download => { download.cancel().catch(() => undefined) })
 
+    let cdp: CDPSession | undefined
+    if (staticRender) {
+      // Failing script URLs inside the browser skips Chromium's scheduling of low-priority async
+      // scripts and the round trip to the route handler, which stalled the load by up to ~100 ms.
+      // The route handler still aborts any script these patterns miss.
+      cdp = await wait(context.newCDPSession(page))
+      await wait(cdp.send('Network.enable'))
+      await wait(cdp.send('Network.setBlockedURLs', { urls: ['*.js', '*.js?*', '*.mjs', '*.mjs?*'] }))
+    }
+
     const response = await wait(page.goto(renderUrl, { waitUntil: 'load' }))
     const status = response?.status()
     if (status === undefined || status < 200 || status >= 300) throw failure(`Render page returned HTTP ${status ?? 'unknown'}`)
     endPhase('load')
 
-    const stateResult = await wait(page.waitForFunction(() => {
+    const readRenderState = (staticRender: boolean) => {
       if (document.querySelector('[data-framekit-render-state="error"]')) return 'error'
-      return document.querySelector('[data-framekit-render-state="ready"]') ? 'ready' : undefined
-    }))
-    const state = await stateResult.jsonValue()
+      const ready = document.querySelector('[data-framekit-render-state="ready"]')
+      if (!staticRender) return ready ? 'ready' : undefined
+      if (!ready || ready.getAttribute('data-framekit-render-mode') !== 'static') return 'not_static'
+      // React marks a Suspense boundary that failed on the server with <!--$!--> and an unfinished one with <!--$?-->.
+      const comments = document.createTreeWalker(ready, NodeFilter.SHOW_COMMENT)
+      while (comments.nextNode()) {
+        const marker = comments.currentNode.nodeValue
+        if (marker === '$!' || marker === '$?') return 'incomplete'
+      }
+      return 'ready'
+    }
+    // A static page is complete once loaded, so one read replaces polling for the client's ready marker.
+    const state = staticRender
+      ? await wait(page.evaluate(readRenderState, true))
+      : await (await wait(page.waitForFunction(readRenderState, false))).jsonValue()
     if (state === 'error') {
       throw failure('Render page reported an error')
     }
+    if (state === 'not_static') throw failure('Render page did not render the static template on the server')
+    if (state === 'incomplete') throw failure('Static template did not finish rendering on the server')
     endPhase('ready')
 
     const root = page.locator('[data-framekit-render-root]')
@@ -239,7 +274,7 @@ export async function renderTemplateImage (options: {
 
     // Tiles use Chromium's fast, lossless PNG settings (3x faster on large canvases)
     // because sharp re-encodes the joined image once at the end.
-    const cdp = await wait(context.newCDPSession(page))
+    const tileSession = cdp ?? await wait(context.newCDPSession(page))
     const tiles: Buffer[] = []
     let columns = 0
     for (let top = 0; top < height; top += viewport.height) {
@@ -255,7 +290,7 @@ export async function renderTemplateImage (options: {
           window.scrollTo({ left: x, top: y, behavior: 'instant' })
           return { x, y }
         }, { left, top }))
-        const { data } = await wait(cdp.send('Page.captureScreenshot', {
+        const { data } = await wait(tileSession.send('Page.captureScreenshot', {
           format: 'png',
           clip: { ...origin, width: Math.min(viewport.width, width - left), height: Math.min(viewport.height, height - top), scale: 1 },
           optimizeForSpeed: true

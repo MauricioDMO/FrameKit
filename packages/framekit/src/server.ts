@@ -10,6 +10,6 @@ export type { ApiTokenMetadata, CreatedApiToken } from './server/access/api-toke
 export { renderTemplateImage } from './server/render-image'
 export type { RenderPhase, RenderTimings } from './server/render-image'
 export type { RenderInputImages } from './server/image-input/index'
-export { createRenderPage } from './server/render-page'
+export { createRenderPage, createServerRenderClient } from './server/render-page'
 export { createRenderJob, deleteRenderJob, loadRenderRequest } from './server/render-job'
 export type { CreatedRenderJob, RenderJobTestOptions } from './server/render-job'
