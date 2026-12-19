@@ -15,7 +15,7 @@ describe('prepareRenderInputs', () => {
     expect(facadePrepareRenderInputs).toBe(prepareRenderInputs)
   })
 
-  it('applies common and selected-variant image precedence without mutating assets', async () => {
+  it('passes image inputs as edits and mirrors them into the deprecated assets without mutating inputs', async () => {
     const inputAssets = assets()
     const inputData = {
       commonImage: pngDataUrl,
@@ -31,7 +31,7 @@ describe('prepareRenderInputs', () => {
       allowedImageHosts: new Set()
     })
 
-    expect(result.edits).toEqual({ title: 'Edited title' })
+    expect(result.edits).toEqual({ commonImage: pngDataUrl, variantImage: '/assets/edited-variant.png', title: 'Edited title' })
     expect(result.assets.common).toEqual({ commonImage: pngDataUrl })
     expect(result.assets.variants.en).toEqual({ variantImage: '/assets/edited-variant.png' })
     expect(result.assets.variants.es).toBe(inputAssets.variants.es)

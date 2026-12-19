@@ -80,6 +80,23 @@ export function resetVariant (state: EditorState): EditorState {
   return { ...state, dataByVariant }
 }
 
+export function clearField (state: EditorState, key: string): EditorState {
+  const fields = state.dataByVariant[state.selectedVariant]
+  if (!fields || !Object.hasOwn(fields, key)) return state
+  const nextFields = { ...fields }
+  delete nextFields[key]
+  return { ...state, dataByVariant: { ...state.dataByVariant, [state.selectedVariant]: nextFields } }
+}
+
+/** Drops uploaded image data so a full browser storage still keeps the other edits. */
+export function withoutDataUrls (state: EditorState): EditorState {
+  const dataByVariant: EditorState['dataByVariant'] = {}
+  for (const [variant, fields] of Object.entries(state.dataByVariant)) {
+    dataByVariant[variant] = Object.fromEntries(Object.entries(fields).filter(([, value]) => typeof value !== 'string' || !value.startsWith('data:')))
+  }
+  return { ...state, dataByVariant }
+}
+
 export function updateField (state: EditorState, key: string, value: string | number | boolean): EditorState {
   return {
     ...state,

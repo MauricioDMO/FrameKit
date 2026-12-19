@@ -27,7 +27,7 @@ export default defineTemplate({
     opacity: field.number({ label: 'Opacity', defaultValue: 100, min: 0, max: 100, step: 1 }),
     scale: field.number({ label: 'Logo scale', defaultValue: 1, min: 0.5, max: 1.5, step: 0.1, control: 'slider' }),
     showLogo: field.boolean({ label: 'Show React logo', defaultValue: true }),
-    hero: field.image({ label: 'Hero image', scope: 'common' }),
+    hero: field.image({ label: 'Hero image', defaultValue: './assets/hero.svg' }),
   },
   content: {
     es: {

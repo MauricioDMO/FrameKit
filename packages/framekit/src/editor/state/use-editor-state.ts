@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { TemplateBase } from '@/types'
-import { getInitialState, loadPersistedState, rebaseState, resetVariant, selectVariant, storageKey, updateField } from './editor-state'
+import { clearField, getInitialState, loadPersistedState, rebaseState, resetVariant, selectVariant, storageKey, updateField, withoutDataUrls } from './editor-state'
 
 export function useEditorState (slug: string, definition: TemplateBase) {
   const hydratedRef = useRef(false)
@@ -36,7 +36,12 @@ export function useEditorState (slug: string, definition: TemplateBase) {
       try {
         window.localStorage.setItem(storageKey(slug), JSON.stringify(renderedState))
       } catch {
-        // Storage can be unavailable or full; editing should continue in memory.
+        // Uploaded images can fill the storage; keep the other edits and the images stay in memory.
+        try {
+          window.localStorage.setItem(storageKey(slug), JSON.stringify(withoutDataUrls(renderedState)))
+        } catch {
+          // Storage can be unavailable; editing should continue in memory.
+        }
       }
     }
   }, [slug, renderedState])
@@ -62,5 +67,15 @@ export function useEditorState (slug: string, definition: TemplateBase) {
     })
   }
 
-  return { selectedVariant: renderedState.selectedVariant, userEdits: renderedState.dataByVariant[renderedState.selectedVariant] ?? {}, errors, setErrors, changeVariant, clearVariant, changeField, resetVersion }
+  function resetField (key: string) {
+    setState((current) => clearField(current, key))
+    setErrors((current) => {
+      if (!current[key]) return current
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+  }
+
+  return { selectedVariant: renderedState.selectedVariant, userEdits: renderedState.dataByVariant[renderedState.selectedVariant] ?? {}, errors, setErrors, changeVariant, clearVariant, changeField, resetField, resetVersion }
 }

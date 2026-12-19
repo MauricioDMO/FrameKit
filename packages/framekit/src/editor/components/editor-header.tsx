@@ -47,7 +47,7 @@ export function EditorHeader ({ title, messages, hasMetadata, exporting, onOpenM
       <div className="min-w-0">
         <p className="text-[10px] font-bold tracking-[0.2em] text-fk-sage-400 uppercase dark:text-fk-sage-300">{messages.templateEditor}</p>
         <div className="mt-1 flex min-w-0 items-center gap-2">
-          <h1 className="min-w-0 text-xl font-black tracking-tight">{title}</h1>
+          <h1 className="min-w-0 text-xl font-black tracking-tight [overflow-wrap:anywhere]">{title}</h1>
           {hasMetadata &&
             <button
               type="button"

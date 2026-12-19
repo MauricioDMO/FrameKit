@@ -33,6 +33,7 @@ export async function handleAssetUpload (
     }
     if (
       typeof body.templateSlug !== 'string' ||
+      (body.target !== 'variant' && body.target !== 'default') ||
       typeof body.variant !== 'string' ||
       typeof body.fieldKey !== 'string' ||
       typeof body.mimeType !== 'string' ||
@@ -41,15 +42,16 @@ export async function handleAssetUpload (
       throw new AssetUploadError(400, 'Faltan datos del asset')
     }
 
-    await replaceAsset(options.projectRoot, {
+    const assetPath = await replaceAsset(options.projectRoot, {
       templateSlug: body.templateSlug,
+      target: body.target,
       variant: body.variant,
       fieldKey: body.fieldKey,
       mimeType: body.mimeType,
       data: body.data
     })
     await options.regenerate()
-    sendJson(response, 200, { status: 'ok' })
+    sendJson(response, 200, { status: 'ok', path: assetPath })
   } catch (error) {
     const normalized = error instanceof AssetUploadError ? error : new AssetUploadError(500, String(error))
     sendJson(response, normalized.statusCode, { error: normalized.message })

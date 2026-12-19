@@ -70,16 +70,16 @@ accent: field.color({ label: 'Accent', defaultValue: '#b9f8d2' })
 
 ### Image
 
-`field.image` is for image values. Template assets are resolved from the `assets` directory; a public image can be referenced with a root-relative default or variant value:
+`field.image` is for image URL values. Reference a template file with `./assets/<file>` or a public image with a root-relative path, in `defaultValue` or variant content:
 
 ```tsx
 hero: field.image({
   label: 'Hero image',
-  defaultValue: '/assets/photos/hero.webp',
+  defaultValue: './assets/hero.webp',
 })
 ```
 
-Files under `public/assets` are served directly by the application. They are not scanned into the template asset manifest and are not replaced by Studio uploads. A Studio upload creates a template-local asset that takes precedence over the public fallback.
+Files under `public/assets` are served directly by the application. They are not scanned into the template asset manifest and are not replaced by Studio uploads.
 
 ### Choice
 
@@ -128,4 +128,4 @@ whitespace.
 
 For the breaking number-field contract, see [GitHub issue #8](https://github.com/MauricioDMO/FrameKit/issues/8).
 
-Image fields have an additional asset-manifest step; see [Image Fields](./image-fields.md). A discovered image asset overrides the default, variant content, or saved edit for that image field.
+Image fields can also take their variant value or default from a template asset file; see [Image Fields](./image-fields.md). Code values and saved edits take precedence over those files.

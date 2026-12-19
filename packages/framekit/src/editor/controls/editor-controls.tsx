@@ -3,7 +3,7 @@ import { IconRotate } from '@tabler/icons-react'
 import type { TemplateBase } from '@/types'
 import type { TemplateDataValidationError } from '@/core/validation'
 import { EditorField } from './fields'
-import type { EditorMessages } from '@/editor/types'
+import type { EditorMessages, ImageFieldControls } from '@/editor/types'
 
 interface EditorControlsProps {
   definition: TemplateBase
@@ -15,12 +15,12 @@ interface EditorControlsProps {
   onReset: () => void
   onFieldChange: (key: string, value: string | number | boolean) => void
   onFieldValidationError?: (key: string, error?: TemplateDataValidationError) => void
-  onImageUpload?: (key: string, file: File, scope: 'common' | 'variant') => Promise<void>
+  imageControls?: (key: string) => ImageFieldControls
 }
 
-export function EditorControls ({ definition, messages, selectedVariant, data, errors, onVariantChange, onReset, onFieldChange, onFieldValidationError, onImageUpload }: EditorControlsProps) {
+export function EditorControls ({ definition, messages, selectedVariant, data, errors, onVariantChange, onReset, onFieldChange, onFieldValidationError, imageControls }: EditorControlsProps) {
   return (
-    <aside className="studio-editor-scrollbar rounded-2xl border border-black/8 bg-fk-ivory-100 p-4 shadow-md dark:border-white/10 dark:bg-fk-forest-200 xl:min-h-0 xl:overflow-y-auto">
+    <aside data-fk-editor-content="" className="studio-editor-scrollbar rounded-2xl border border-black/8 bg-fk-ivory-100 p-4 shadow-md dark:border-white/10 dark:bg-fk-forest-200 xl:min-h-0 xl:overflow-y-auto">
       <div className="flex items-baseline justify-between border-b border-black/8 pb-3 dark:border-white/10">
         <h2 className="font-black tracking-tight">{messages.content}</h2>
         <span className="text-xs text-fk-sage-400 dark:text-fk-sage-200">{definition.width} × {definition.height}</span>
@@ -58,9 +58,8 @@ export function EditorControls ({ definition, messages, selectedVariant, data, e
               onChange={(value) => onFieldChange(key, value)}
               error={errors[key]}
               onValidationError={(error) => onFieldValidationError?.(key, error)}
-              imageLabels={{ select: messages.imageSelect, uploading: messages.imageUploading, loadError: messages.imageLoadError }}
+              image={field.kind === 'image' ? imageControls?.(key) : undefined}
               colorPickerLabel={messages.colorPickerLabel}
-              onImageUpload={field.kind === 'image' && onImageUpload ? (file) => onImageUpload(key, file, field.scope ?? 'variant') : undefined}
             />
           </div>
         ))}

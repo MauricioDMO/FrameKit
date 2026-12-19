@@ -22,10 +22,7 @@ export default defineTemplate({
       ],
       defaultValue: 'solid'
     }),
-    backgroundImage: field.image({
-      label: 'Imagen de fondo',
-      scope: 'common'
-    }),
+    backgroundImage: field.image({ label: 'Imagen de fondo' }),
     showBackgroundImage: field.boolean({ label: 'Mostrar imagen de fondo', defaultValue: true }),
     accentColor: field.color({ label: 'Color principal', defaultValue: '#b9f8d2' })
   },

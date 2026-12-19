@@ -41,8 +41,8 @@ view for fixed-size FrameKit exports.]
 - Approved sources: [paths or source rules]
 - Crop and treatment: [rule]
 - Logo treatment: [rule]
-- Shared assets: `assets/common`
-- Variant assets: `assets/<variant>`
+- Shared template assets: `assets/<field>.<ext>`
+- Variant template assets: `assets/<field>.<variant>.<ext>`
 
 ## 7. Content and Data
 

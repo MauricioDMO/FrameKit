@@ -94,7 +94,12 @@ export async function prepareRenderInputs ({
       continue
     }
 
-    const preparedValue = await prepareImageSource(value, allowedImageHosts, signal, inputImages)
+    // An empty string explicitly removes the image; required fields still fail data validation.
+    const preparedValue = value === '' ? '' : await prepareImageSource(value, allowedImageHosts, signal, inputImages)
+    edits[key] = preparedValue
+    if (preparedValue === '') continue
+
+    // Mirrors the image into the deprecated `assets` render prop for templates that still read it.
     if (field.scope === 'common') {
       preparedAssets.common[key] = preparedValue
       continue

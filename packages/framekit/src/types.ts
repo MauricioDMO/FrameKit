@@ -2,6 +2,10 @@ import type { ReactNode } from 'react'
 
 export type TemplateFieldKind = 'text' | 'number' | 'color' | 'image' | 'choice' | 'boolean'
 
+/**
+ * @deprecated Name the asset file instead: `assets/<key>.<ext>` applies to every variant and
+ * `assets/<key>.<variant>.<ext>` to one variant. `'common'` still ignores variant files.
+ */
 export type ImageFieldScope = 'common' | 'variant'
 
 export interface BaseFieldDescriptor {
@@ -32,8 +36,16 @@ export interface NumberFieldDescriptor {
   control?: 'input' | 'slider'
 }
 
-export interface ImageFieldDescriptor extends BaseFieldDescriptor {
+export interface ImageFieldDescriptor {
   kind: 'image'
+  label: string
+  required?: boolean
+  /**
+   * Image used when neither an edit nor the variant content provides one: a template file such as
+   * `'./assets/logo.svg'`, a root-relative public path such as `'/assets/logo.svg'`, or a URL.
+   */
+  defaultValue?: string
+  /** @deprecated Name the asset file instead; see {@link ImageFieldScope}. */
   scope?: ImageFieldScope
 }
 
@@ -59,8 +71,12 @@ export type FieldDescriptor =
   | BooleanFieldDescriptor
 
 export interface TemplateAssetManifest {
+  /** Public URL of each `assets/<key>.<ext>` file, by field key. */
   common: Record<string, string>
+  /** Public URL of each `assets/<key>.<variant>.<ext>` file, by variant and field key. */
   variants: Record<string, Record<string, string>>
+  /** Public URL of every template asset file, by template-relative path such as `assets/hero.en.webp`. */
+  files?: Record<string, string>
 }
 
 export interface StudioUser {
@@ -213,6 +229,7 @@ export interface TemplateRenderProps<
   Definition extends TemplateBase = TemplateDefinition,
 > {
   data: InferTemplateData<Definition>
+  /** @deprecated Read images from `data`: each image field already holds the URL resolved for the selected variant. */
   assets: TemplateAssetManifest
   variant: keyof Definition['content'] & string
   width: Definition['width']

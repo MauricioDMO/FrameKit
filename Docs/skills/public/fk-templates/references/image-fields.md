@@ -1,85 +1,85 @@
 # Image Fields
 
-`field.image` represents an image value. It can resolve a project-owned template asset or a root-relative image served from `public`.
+`field.image` holds an image URL string. It resolves like any other field: the value comes from an edit, the selected variant's `content`, or the field's `defaultValue`. Template asset files are shorthand for those code values.
 
 ```tsx
 fields: {
   hero: field.image({ label: 'Hero image' }),
-  background: field.image({ label: 'Background', scope: 'common' }),
-  logo: field.image({
-    label: 'Logo',
-    defaultValue: '/assets/logos/brand.svg',
-  }),
+  logo: field.image({ label: 'Logo', defaultValue: './assets/logo.svg' }),
+  badge: field.image({ label: 'Badge', defaultValue: '/assets/logos/badge.svg' }),
+},
+content: {
+  launch: { hero: './assets/hero-launch.webp' },
+  product: {}
 }
 ```
 
+## Value Forms
+
+- `./assets/<file>`: a file in the template's `assets` directory. FrameKit copies it, resolves it to a public URL, and `framekit check` fails when it is missing or outside `./assets/`.
+- `/assets/<category>/<file>`: a project-wide file under `public/`, served as-is and not validated.
+- `https://...`: a remote URL. The render API fetches it only from hosts in `FRAMEKIT_ALLOWED_IMAGE_HOSTS`.
+
 ## Asset Layout
 
-Place an `assets` directory beside the template's `template.tsx`:
+Keep files directly in the template's `assets` directory:
 
 ```text
 src/templates/social-card/
 ├── template.tsx
 └── assets/
-    ├── common/
-    │   └── background.webp
-    ├── launch/
-    │   └── hero.webp
-    └── product/
-        └── hero.webp
+    ├── logo.svg          ← default for every variant (same as defaultValue)
+    ├── hero.webp         ← default for every variant
+    └── hero.launch.webp  ← only variant "launch" (same as content.launch.hero)
 ```
 
-For an asset to resolve to a field, its basename must match the image field key. Use the variant keys declared in `content` for `assets/<variant>` directories; FrameKit validates the directory-name pattern, not variant membership. Existing project assets may use `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg`, or `.webp`; only one supported image should exist for a field key in a directory.
+A file named `<fieldKey>.<ext>` supplies the field's default; `<fieldKey>.<variant>.<ext>` supplies the value for one variant. Supported extensions: `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg`, `.webp`. Only one file may fill each slot. Any other valid file name works when referenced explicitly with `./assets/<file>`.
 
-Use `assets/common` for an image shared by all variants. Use `assets/<variant>` for variant-specific images. `scope` defaults to `variant`:
+Prefer the explicit `./assets/...` reference when a reader of `template.tsx` should see where the image comes from; use the naming convention for per-variant images that designers replace often.
 
-- `scope: 'variant'` checks `assets/<variant>/<fieldKey>.*`, then falls back to `assets/common/<fieldKey>.*`.
-- `scope: 'common'` checks only `assets/common/<fieldKey>.*`.
+## Precedence
 
-Project-wide files are separate. Put them below `public/assets/<category>` and reference them explicitly, for example `/assets/logos/brand.svg`; they are not automatically matched to image fields or included in the template asset manifest.
+For each image field and variant, the first available value wins:
 
-An image field may use that public path through `defaultValue` or a variant value:
+1. an edit (Studio session or render request data; `''` removes the image);
+2. `content[variant][key]`;
+3. `assets/<key>.<variant>.<ext>`;
+4. `defaultValue`;
+5. `assets/<key>.<ext>`.
 
-```tsx
-logo: field.image({
-  label: 'Logo',
-  defaultValue: '/assets/logos/brand.svg',
-})
-```
+Code values win over files. `framekit check` warns when both define the same slot; remove one of them.
 
-Public files are served directly by the application. They are not discovered as common or variant assets. If Studio uploads a replacement for the same field, FrameKit writes a template-local asset and that asset takes precedence over the public value.
+## Render
 
-## Render Data And Manifest
-
-`framekit generate` discovers template assets and exposes a manifest with `common` and `variants` URLs. The renderer receives `data`, `assets`, `variant`, `width`, and `height`:
+Read images from `data`; each image field already holds the URL resolved for the selected variant:
 
 ```tsx
-render({ data, assets, variant, width, height }) {
+render({ data, width, height }) {
   return (
-    <div style={{ width, height }} data-variant={variant}>
+    <div style={{ width, height }}>
       {data.hero && <img src={data.hero} alt="" />}
-      {assets.common.background && <img src={assets.common.background} alt="" />}
     </div>
   )
 }
 ```
 
-For `data[fieldKey]`, the resolved asset URL is applied after the ordinary default, variant-content, and saved-edit values. Therefore a discovered asset takes precedence for that image field. If no matching asset exists, a default, variant value, or saved edit can remain as the value.
+The `assets` render prop is deprecated. Generated copies live under `public/framekit/templates/<template-slug>/`; the source of truth remains `src/templates/**/assets`.
 
-Generated template assets are copied to an internal public path under `public/framekit/templates/<template-slug>/...`. The source of truth remains `src/templates/**/assets`.
+## Deprecated Forms
+
+- `assets/common/<key>.<ext>` and `assets/<variant>/<key>.<ext>` still resolve, but `framekit check` warns. Run `framekit migrate-assets` to rename them to `assets/<key>.<ext>` and `assets/<key>.<variant>.<ext>`.
+- `scope` on `field.image` is deprecated; `'common'` still ignores variant files. Name the file instead.
+- `field.image` no longer accepts `placeholder`.
 
 ## Studio Uploads
 
-When `framekit dev` is running, the image control previews the resolved value and offers a file picker. Studio sends the selected file to the local `POST /framekit/assets` endpoint. The server:
+The image control shows the preview and its source (session, variant content, variant file, default value, default file, or none) with the file path or code location. Users can upload (button or drag and drop), paste a URL, remove the image, or restore the resolved value. An upload is a session image: stored in the browser with the other editor edits and used for export, including in production. In development, a session image also shows "Save to the template":
 
-1. Validates the JSON request and identifies the template, variant/common scope, and field key.
-2. Accepts PNG, JPEG, WebP, or GIF files up to 8 MB.
-3. Verifies that the declared MIME type matches the file signature.
-4. Rejects unsafe field or variant keys and writes only below the resolved template's `assets` directory.
-5. Removes the previous supported extension for that field, writes the new extension, regenerates the manifest, and reloads Studio.
+- **Variant**: writes `assets/<key>.<variant>.<ext>` (development only).
+- **Default**: writes `assets/<key>.<ext>` (development only).
 
-Uploads replace the canonical source file in the project; they are not stored in `localStorage` or as object URLs. Production `build` and `start` serve existing assets but do not expose the upload endpoint. SVG files may be used as trusted project assets, but Studio does not accept SVG uploads.
+File targets go through the local `POST /framekit/assets` endpoint, accept PNG, JPEG, WebP, or GIF up to 8 MB, verify the file signature, replace any file for the same slot (including deprecated-layout files), regenerate the manifest, and reload Studio, which confirms the save with a toast. A target is disabled when a code value such as `content.en.hero` would still win in the selected variant. Studio does not accept SVG uploads.
 
 ## Missing And Invalid Assets
 
-An image with no resolved value renders the template's empty-value behavior. A required empty image fails normal data validation during `framekit check` or export. If a resolved template or public image cannot load in Studio, the image control shows its load error, and browser export can fail when the image is unavailable.
+An image with no resolved value renders the template's empty-value behavior. A required empty image fails data validation during `framekit check` or export. `framekit check` also reports missing `./assets` references, files that match no image field or variant, and deprecated layouts. If an image cannot load in Studio, the control shows its load error.

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { expectCode, pngBase64, pngDataUrl, prepare } from './fixtures'
+import { assets, expectCode, pngBase64, pngDataUrl, prepare } from './fixtures'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -28,11 +28,14 @@ describe('image input validation', () => {
     await expectCode(prepare({ commonImage: 'data:image/png;base64,' }), 'unsupported_image')
   })
 
-  it('rejects an explicitly supplied empty image value', async () => {
+  it('accepts an explicitly supplied empty image value as a removal edit', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
 
-    await expectCode(prepare({ commonImage: '' }), 'unsupported_image')
+    await expect(prepare({ commonImage: '' })).resolves.toEqual({
+      edits: { commonImage: '' },
+      assets: assets()
+    })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

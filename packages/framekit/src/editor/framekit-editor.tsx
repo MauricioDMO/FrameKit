@@ -1,12 +1,13 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
+import { resolveImageValue, type ImageValueSource } from '@/core/template-data/resolve-image'
 import { resolveTemplateData } from '@/core/template-data/resolve-template-data'
 import { validateTemplateData } from '@/core/validation'
 import type { TemplateDataValidationError } from '@/core/validation'
-import type { ImageFieldScope, InferTemplateData, TemplateBase, TemplateRegistryEntry, TemplateRenderProps } from '@/types'
+import type { ImageFieldDescriptor, InferTemplateData, TemplateAssetManifest, TemplateBase, TemplateRegistryEntry, TemplateRenderProps } from '@/types'
 import { EditorHeader } from './components/editor-header'
 import { EditorControls } from './controls/editor-controls'
 import { TemplateCanvas } from './components/template-canvas'
@@ -15,7 +16,7 @@ import { TemplatePreview } from './components/template-preview'
 import { copyTemplate, ExportValidationError, exportTemplate } from './export/export-template'
 import { useEditorState } from './state/use-editor-state'
 import { toast } from './toast'
-import type { EditorMessages } from './types'
+import type { EditorMessages, ImageFieldControls, ImageFileTarget, ImageTargetOption } from './types'
 import { translateValidationError } from './validation'
 
 interface FrameKitEditorProps<Definition extends TemplateBase> {
@@ -27,24 +28,65 @@ interface FrameKitEditorProps<Definition extends TemplateBase> {
   sidebarCollapsed?: boolean
 }
 
-function readFileAsBase64 (file: File): Promise<string> {
+const imageSavedKey = 'framekit:image-saved'
+const maxImageBytes = 8_000_000
+const uploadTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+const dataUrlPattern = /^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/
+
+function readFileAsDataUrl (file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = () => {
-      const result = String(reader.result)
-      const separator = result.indexOf(',')
-      resolve(separator === -1 ? result : result.slice(separator + 1))
-    }
+    reader.onload = () => resolve(String(reader.result))
     reader.onerror = () => reject(reader.error ?? new Error('Could not read image'))
     reader.readAsDataURL(file)
   })
+}
+
+/** Code location of an image value that comes from the template definition. */
+function sourceLocation (key: string, variant: string, source: ImageValueSource): string | undefined {
+  if (source === 'content') return `content.${variant}.${key}`
+  if (source === 'default') return `fields.${key}.defaultValue`
+}
+
+/** Template files a session image can be saved to; files can only be written while developing. */
+function imageTargets (definition: TemplateBase, key: string, variant: string, assets: TemplateAssetManifest): ImageTargetOption[] {
+  const targets: ImageTargetOption[] = []
+  if (process.env.NODE_ENV === 'production') return targets
+
+  const field = definition.fields[key] as ImageFieldDescriptor
+  const content = definition.content[variant]?.[key]
+  const contentLocation = typeof content === 'string' ? `content.${variant}.${key}` : undefined
+  const variantAsset = field.scope === 'common' ? undefined : assets.variants[variant]?.[key]
+  const variantAssetPath = variantAsset === undefined ? undefined : resolveImageValue(definition, key, variant, {}, assets).path
+
+  if (field.scope !== 'common') {
+    targets.push({ target: 'variant', ...(contentLocation === undefined ? {} : { shadowedBy: contentLocation }) })
+  }
+  const defaultShadow = contentLocation ?? variantAssetPath ?? (field.defaultValue ? `fields.${key}.defaultValue` : undefined)
+  targets.push({ target: 'default', ...(defaultShadow === undefined ? {} : { shadowedBy: defaultShadow }) })
+  return targets
 }
 
 export function FrameKitEditor<Definition extends TemplateBase> ({ template, definition, messages, sidebarCollapsed = false }: FrameKitEditorProps<Definition>) {
   const { slug, assets } = template
   const [exporting, setExporting] = useState(false)
   const [metadataOpen, setMetadataOpen] = useState(false)
-  const { selectedVariant, userEdits, errors, setErrors, changeVariant, clearVariant, changeField, resetVersion } = useEditorState(slug, definition)
+  const [reloadPending, setReloadPending] = useState(false)
+  const { selectedVariant, userEdits, errors, setErrors, changeVariant, clearVariant, changeField, resetField, resetVersion } = useEditorState(slug, definition)
+
+  // Reload after the editor state, without the replaced session image, has been persisted.
+  useEffect(() => {
+    if (!reloadPending) return
+    sessionStorage.setItem(imageSavedKey, '1')
+    window.location.reload()
+  }, [reloadPending])
+
+  // The confirmation is shown after the reload so it is not lost with the page.
+  useEffect(() => {
+    if (sessionStorage.getItem(imageSavedKey) === null) return
+    sessionStorage.removeItem(imageSavedKey)
+    toast.success(messages.imageSaved, { closeLabel: messages.closeLabel, position: 'top-center' })
+  }, [messages])
   const hasMetadata = template.meta.description !== undefined || template.meta.marketingDescription !== undefined || (template.meta.tags?.length ?? 0) > 0
   const closeMetadata = useCallback(() => setMetadataOpen(false), [])
 
@@ -67,26 +109,58 @@ export function FrameKitEditor<Definition extends TemplateBase> ({ template, def
     })
   }
 
-  async function uploadImage (key: string, file: File, scope: ImageFieldScope): Promise<void> {
+  async function uploadImage (key: string, file: File): Promise<void> {
     try {
+      if (!uploadTypes.has(file.type)) throw new Error(`Unsupported image type ${file.type}`)
+      if (file.size > maxImageBytes) {
+        setErrors((current) => ({ ...current, [key]: messages.imageTooLarge }))
+        return
+      }
+      changeField(key, await readFileAsDataUrl(file))
+    } catch (error) {
+      setErrors((current) => ({ ...current, [key]: messages.imageUploadError }))
+      throw error
+    }
+  }
+
+  async function saveImage (key: string, target: ImageFileTarget): Promise<void> {
+    try {
+      const sessionImage = dataUrlPattern.exec(String(userEdits[key] ?? ''))
+      if (!sessionImage) throw new Error('Only session images can be saved to the template')
+
       const response = await fetch('/framekit/assets', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           templateSlug: slug,
-          variant: scope === 'common' ? 'common' : selectedVariant,
+          target,
+          variant: selectedVariant,
           fieldKey: key,
-          filename: file.name,
-          mimeType: file.type,
-          data: await readFileAsBase64(file)
+          mimeType: sessionImage[1],
+          data: sessionImage[2]
         })
       })
 
       if (!response.ok) throw new Error(`Asset upload failed with ${response.status}`)
-      window.location.reload()
+      // A session image would hide the saved file.
+      resetField(key)
+      setReloadPending(true)
     } catch (error) {
       setErrors((current) => ({ ...current, [key]: messages.imageUploadError }))
       throw error
+    }
+  }
+
+  function imageControls (key: string): ImageFieldControls {
+    const source = resolveImageValue(definition, key, selectedVariant, userEdits, assets)
+    return {
+      labels: messages,
+      source,
+      sourceLocation: sourceLocation(key, selectedVariant, source.source),
+      targets: imageTargets(definition, key, selectedVariant, assets),
+      onUpload: (file) => uploadImage(key, file),
+      onSave: (target) => saveImage(key, target),
+      onReset: () => resetField(key)
     }
   }
 
@@ -161,7 +235,7 @@ export function FrameKitEditor<Definition extends TemplateBase> ({ template, def
           onReset={clearVariant}
           onFieldChange={changeField}
           onFieldValidationError={changeFieldValidation}
-          onImageUpload={process.env.NODE_ENV === 'production' ? undefined : uploadImage}
+          imageControls={imageControls}
         />
         <TemplatePreview
           width={definition.width}

@@ -64,11 +64,14 @@ only when it remains valid; otherwise it uses `variants.default`.
 
 ## Image upload fails
 
-Image upload is a development Studio path. A failed upload is shown as a
-localized field upload error. It is same-origin protected in open mode and also
-requires the active Studio session when authentication is enabled. Check the
-template slug, variant, field, image type, and development server before
-retrying.
+Session uploads stay in the browser and work in every mode; only PNG, JPEG,
+WebP, and GIF up to 8 MB are accepted. Saving to a Variant or Default file is a
+development Studio path. A failed upload is shown as a localized field upload
+error. File uploads are same-origin protected in open mode and also require the
+active Studio session when authentication is enabled. Check the template slug,
+variant, field, image type, and development server before retrying. If a saved
+file does not appear, a code value such as `content.<variant>.<field>` takes
+precedence; the disabled save button shows which one.
 
 ## Preview or export looks stale
 

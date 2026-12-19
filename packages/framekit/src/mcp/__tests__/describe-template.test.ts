@@ -24,7 +24,8 @@ describe('describeTemplate', () => {
     expect(fields.headline).toMatchObject({ required: true, inputRequired: true, hasDefault: false, value: '' })
     expect(fields.subtitle).toMatchObject({ required: false, inputRequired: false })
     expect(fields.accent).toMatchObject({ required: true, inputRequired: false, hasDefault: true, defaultValue: '#112233' })
-    expect(fields.photo).toMatchObject({ required: true, inputRequired: true, scope: 'variant' })
+    expect(fields.photo).toMatchObject({ required: true, inputRequired: true, source: 'none' })
+    expect(fields.photo).not.toHaveProperty('scope')
     expect(fields.count).toMatchObject({ required: false, inputRequired: false, defaultValue: 1, min: 0, max: 10, step: 1 })
     expect(fields.layout).toMatchObject({ required: false, inputRequired: false, defaultValue: 'left' })
     expect(fields.showBadge).toMatchObject({ required: false, hasDefault: true, defaultValue: false, value: false })
@@ -36,7 +37,7 @@ describe('describeTemplate', () => {
     const { description, fields } = fieldsByKey('es')
 
     expect(fields.headline).toMatchObject({ required: true, inputRequired: false, value: 'Hola' })
-    expect(fields.photo).toMatchObject({ required: true, inputRequired: false, value: '/framekit/templates/social/card/photo.png' })
+    expect(fields.photo).toMatchObject({ required: true, inputRequired: false, value: '/framekit/templates/social/card/photo.png', source: 'variant-asset' })
     expect(description.dataSchema.required).toEqual([])
   })
 })

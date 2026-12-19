@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import path from 'node:path'
 import process from 'node:process'
 
 import { installBrowser } from './browser'
@@ -7,11 +8,12 @@ import { build, start } from './production'
 import { check } from './check'
 import { dev } from './dev'
 import { generate } from './generate'
+import { migrateAssets } from './migrate-assets'
 import { shouldRelaunchWithRenderMemoryEnv, withRenderMemoryEnv } from './render-memory-env'
 import { runChild } from './run-child'
 import { assertSupportedRuntime } from './runtime'
 
-const usage = 'Uso: framekit <generate|check|dev|build|start> | framekit browser install [--with-deps]'
+const usage = 'Uso: framekit <generate|check|dev|build|start|migrate-assets> | framekit browser install [--with-deps]'
 
 async function main (): Promise<void> {
   assertSupportedRuntime()
@@ -52,6 +54,12 @@ async function main (): Promise<void> {
     case 'start':
       process.exitCode = await start(projectRoot)
       return
+    case 'migrate-assets': {
+      const moves = await migrateAssets(projectRoot)
+      for (const move of moves) console.log(`${path.relative(projectRoot, move.from)} → ${path.relative(projectRoot, move.to)}`)
+      console.log(moves.length === 0 ? 'No hay assets con la estructura obsoleta.' : `${moves.length} asset(s) movidos. Ejecuta framekit check para revisar scope y conflictos.`)
+      return
+    }
     default:
       throw new Error(usage)
   }

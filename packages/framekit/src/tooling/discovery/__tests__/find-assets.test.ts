@@ -20,7 +20,7 @@ async function withTempDirectory<T> (prefix: string, callback: (root: string) =>
 describe('findTemplateAssets', () => {
   it('returns empty assets when the template has no assets', () => withTempDirectory('framekit-assets-', async (root) => {
     await expect(findTemplateAssets(root, 'empty/template')).resolves.toEqual({
-      manifest: { common: {}, variants: {} },
+      manifest: { common: {}, variants: {}, files: {} },
       files: []
     })
   }))
@@ -41,31 +41,49 @@ describe('findTemplateAssets', () => {
     })
   }))
 
-  it('maps common and variant images to stable public URLs', () => withTempDirectory('framekit-assets-', async (root) => {
+  it('maps flat default and variant files plus the legacy layout to stable public URLs', () => withTempDirectory('framekit-assets-', async (root) => {
     await mkdir(path.join(root, 'assets', 'common'), { recursive: true })
     await mkdir(path.join(root, 'assets', 'es'), { recursive: true })
+    await writeFile(path.join(root, 'assets', 'hero.webp'), 'image')
+    await writeFile(path.join(root, 'assets', 'hero.en.webp'), 'image')
+    await writeFile(path.join(root, 'assets', 'brand.final.v2.png'), 'image')
     await writeFile(path.join(root, 'assets', 'common', 'background.svg'), '<svg />')
     await writeFile(path.join(root, 'assets', 'es', 'hero.webp'), 'image')
     await writeFile(path.join(root, 'assets', 'common', '.gitkeep'), '')
 
+    const base = '/framekit/templates/social/post'
     await expect(findTemplateAssets(root, 'social/post')).resolves.toEqual({
       manifest: {
-        common: { background: '/framekit/templates/social/post/common/background.svg' },
-        variants: { es: { hero: '/framekit/templates/social/post/es/hero.webp' } }
+        common: { hero: `${base}/hero.webp`, background: `${base}/common/background.svg` },
+        variants: { en: { hero: `${base}/hero.en.webp` }, es: { hero: `${base}/es/hero.webp` } },
+        files: {
+          'assets/brand.final.v2.png': `${base}/brand.final.v2.png`,
+          'assets/hero.en.webp': `${base}/hero.en.webp`,
+          'assets/hero.webp': `${base}/hero.webp`,
+          'assets/common/background.svg': `${base}/common/background.svg`,
+          'assets/es/hero.webp': `${base}/es/hero.webp`
+        }
       },
       files: [
-        {
-          sourcePath: path.join(root, 'assets', 'common', 'background.svg'),
-          relativePath: path.join('common', 'background.svg'),
-          publicPath: '/framekit/templates/social/post/common/background.svg'
-        },
-        {
-          sourcePath: path.join(root, 'assets', 'es', 'hero.webp'),
-          relativePath: path.join('es', 'hero.webp'),
-          publicPath: '/framekit/templates/social/post/es/hero.webp'
-        }
+        { sourcePath: path.join(root, 'assets', 'brand.final.v2.png'), relativePath: 'brand.final.v2.png', publicPath: `${base}/brand.final.v2.png`, legacy: false },
+        { sourcePath: path.join(root, 'assets', 'hero.en.webp'), relativePath: 'hero.en.webp', publicPath: `${base}/hero.en.webp`, key: 'hero', variant: 'en', legacy: false },
+        { sourcePath: path.join(root, 'assets', 'hero.webp'), relativePath: 'hero.webp', publicPath: `${base}/hero.webp`, key: 'hero', legacy: false },
+        { sourcePath: path.join(root, 'assets', 'common', 'background.svg'), relativePath: 'common/background.svg', publicPath: `${base}/common/background.svg`, key: 'background', legacy: true },
+        { sourcePath: path.join(root, 'assets', 'es', 'hero.webp'), relativePath: 'es/hero.webp', publicPath: `${base}/es/hero.webp`, key: 'hero', variant: 'es', legacy: true }
       ]
     })
+  }))
+
+  it.each([
+    [['hero.webp', 'common/hero.png'], "Assets duplicados para 'hero': assets/hero.webp y assets/common/hero.png"],
+    [['hero.en.png', 'en/hero.webp'], "Assets duplicados para 'hero' (variante 'en'): assets/hero.en.png y assets/en/hero.webp"]
+  ])('rejects a flat and a legacy file for the same slot: %j', (files, error) => withTempDirectory('framekit-assets-', async (root) => {
+    for (const file of files) {
+      await mkdir(path.dirname(path.join(root, 'assets', file)), { recursive: true })
+      await writeFile(path.join(root, 'assets', file), 'image')
+    }
+
+    await expect(findTemplateAssets(root, 'brand/logo')).rejects.toThrow(error)
   }))
 
   it('rejects two extensions for the same asset key', () => withTempDirectory('framekit-assets-', async (root) => {
@@ -86,7 +104,7 @@ describe('findTemplateAssets', () => {
         common: { hero: '/framekit/templates/brand/logo/common/hero.PNG' },
         variants: {}
       },
-      files: [{ relativePath: path.join('common', 'hero.PNG') }]
+      files: [{ relativePath: 'common/hero.PNG' }]
     })
   }))
 
@@ -101,13 +119,6 @@ describe('findTemplateAssets', () => {
     await mkdir(path.join(root, 'assets', 'dark.mode'), { recursive: true })
 
     await expect(findTemplateAssets(root, 'brand/logo')).rejects.toThrow("Nombre de variante inválido 'dark.mode'")
-  }))
-
-  it('rejects files directly under the assets directory', () => withTempDirectory('framekit-assets-', async (root) => {
-    await mkdir(path.join(root, 'assets'), { recursive: true })
-    await writeFile(path.join(root, 'assets', 'logo.png'), 'png')
-
-    await expect(findTemplateAssets(root, 'brand/logo')).rejects.toThrow('Los assets deben estar dentro de common o una variante')
   }))
 
   it('rejects asset subfolders', () => withTempDirectory('framekit-assets-', async (root) => {
@@ -129,11 +140,6 @@ describe('findTemplateAssets', () => {
     expect(Object.keys(result.manifest.variants)).toEqual(['alpha', 'zeta'])
     expect(Object.keys(result.manifest.variants.alpha)).toEqual(['a', 'z'])
     expect(Object.keys(result.manifest.variants.zeta)).toEqual(['a', 'z'])
-    expect(result.files.map((file) => file.relativePath)).toEqual([
-      path.join('alpha', 'a.png'),
-      path.join('alpha', 'z.png'),
-      path.join('zeta', 'a.png'),
-      path.join('zeta', 'z.png')
-    ])
+    expect(result.files.map((file) => file.relativePath)).toEqual(['alpha/a.png', 'alpha/z.png', 'zeta/a.png', 'zeta/z.png'])
   }))
 })

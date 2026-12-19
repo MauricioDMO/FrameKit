@@ -1,5 +1,6 @@
 import { resolveTemplateData } from '@/core/template-data/resolve-template-data'
-import type { FieldDescriptor, TemplateDefinition, TemplateRegistryEntry } from '@/types'
+import { resolveAssetReference, resolveImageValue, type ImageValueSource } from '@/core/template-data/resolve-image'
+import type { FieldDescriptor, TemplateAssetManifest, TemplateDefinition, TemplateRegistryEntry } from '@/types'
 
 type FieldValue = string | number | boolean
 
@@ -32,7 +33,7 @@ export interface TemplateFieldDescription {
   hasDefault: boolean
   /** Field-level default declared by the template. */
   defaultValue?: FieldValue
-  /** Value used for the selected variant when the field is omitted (default, then variant content, then bundled asset). */
+  /** Value used for the selected variant when the field is omitted (variant content or asset file, then default or default file). */
   value: FieldValue
   minLength?: number
   maxLength?: number
@@ -40,7 +41,10 @@ export interface TemplateFieldDescription {
   max?: number
   step?: number
   options?: { value: string; label: string }[]
+  /** Deprecated image scope, present only when the template declares it. */
   scope?: 'common' | 'variant'
+  /** For image fields, where `value` comes from when the field is omitted. */
+  source?: ImageValueSource
 }
 
 export interface TemplateDescription extends TemplateSummary {
@@ -92,14 +96,15 @@ function isFieldRequired (field: FieldDescriptor): boolean {
   return false
 }
 
-function declaredDefault (field: FieldDescriptor): FieldValue | undefined {
+function declaredDefault (field: FieldDescriptor, assets: TemplateAssetManifest): FieldValue | undefined {
   if (field.kind === 'boolean') return field.defaultValue ?? false
+  if (field.kind === 'image' && field.defaultValue !== undefined) return resolveAssetReference(field.defaultValue, assets)
   return field.defaultValue
 }
 
-function describeField (key: string, field: FieldDescriptor, value: FieldValue): TemplateFieldDescription {
+function describeField (key: string, field: FieldDescriptor, value: FieldValue, assets: TemplateAssetManifest): TemplateFieldDescription {
   const required = isFieldRequired(field)
-  const defaultValue = declaredDefault(field)
+  const defaultValue = declaredDefault(field, assets)
   const description: TemplateFieldDescription = {
     key,
     kind: field.kind,
@@ -122,13 +127,13 @@ function describeField (key: string, field: FieldDescriptor, value: FieldValue):
     description.step = field.step ?? 1
   }
   if (field.kind === 'choice') description.options = field.options.map(({ value, label }) => ({ value, label }))
-  if (field.kind === 'image') description.scope = field.scope ?? 'variant'
+  if (field.kind === 'image' && field.scope !== undefined) description.scope = field.scope
   return description
 }
 
-function fieldSchema (field: FieldDescriptor, required: boolean): Record<string, unknown> {
+function fieldSchema (field: FieldDescriptor, required: boolean, assets: TemplateAssetManifest): Record<string, unknown> {
   const base: Record<string, unknown> = { title: field.label }
-  const defaultValue = declaredDefault(field)
+  const defaultValue = declaredDefault(field, assets)
   if (defaultValue !== undefined) base.default = defaultValue
 
   switch (field.kind) {
@@ -172,10 +177,14 @@ export function describeTemplate (
   variant: string = definition.variants.default
 ): TemplateDescription {
   const resolved = resolveTemplateData(definition, variant, {}, entry.assets) as Record<string, FieldValue>
-  const fields = Object.entries(definition.fields).map(([key, field]) => describeField(key, field, resolved[key]))
+  const fields = Object.entries(definition.fields).map(([key, field]) => {
+    const description = describeField(key, field, resolved[key], entry.assets)
+    if (field.kind === 'image') description.source = resolveImageValue(definition, key, variant, {}, entry.assets).source
+    return description
+  })
 
   const properties: Record<string, unknown> = {}
-  for (const field of fields) properties[field.key] = fieldSchema(definition.fields[field.key], field.required)
+  for (const field of fields) properties[field.key] = fieldSchema(definition.fields[field.key], field.required, entry.assets)
 
   const exampleData: Record<string, FieldValue> = {}
   for (const field of fields) {

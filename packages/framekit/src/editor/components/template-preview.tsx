@@ -104,8 +104,9 @@ export function TemplatePreview ({ width, height, label, actualSizeLabel, fitToV
   return (
     <section ref={containerRef} aria-label={label} className="relative flex min-h-130 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-black/5 bg-fk-ivory-300 p-6 shadow-inner dark:border-white/10 dark:bg-fk-forest-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#4f5e56_0.7px,transparent_0.7px)] bg-size-[16px_16px] opacity-30 dark:opacity-50" />
-      <div ref={stageRef} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} className={`absolute inset-0 touch-none select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}>
-        <div className="absolute top-0 left-0 shadow-2xl" style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transformOrigin: 'top left', visibility: viewReady ? 'visible' : 'hidden' }}>{children}</div>
+      <div ref={stageRef} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onDragStart={(event) => event.preventDefault()} className={`absolute inset-0 touch-none select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}>
+        {/* The artwork is display-only; keep native image/link dragging from hijacking the pan gesture. */}
+        <div className="pointer-events-none absolute top-0 left-0 shadow-2xl" style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transformOrigin: 'top left', visibility: viewReady ? 'visible' : 'hidden' }}>{children}</div>
       </div>
       <div className="absolute right-4 bottom-4 z-10 flex overflow-hidden rounded-lg border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-fk-forest-200">
         <button type="button" onClick={showActualSize} aria-label={actualSizeLabel} aria-pressed={viewMode === 'actual'} className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold transition ${viewMode === 'actual' ? 'bg-fk-forest-300 text-white' : 'text-fk-sage-400 hover:bg-fk-ivory-200 dark:text-fk-sage-100 dark:hover:bg-fk-forest-100'}`}><IconMaximize size={14} />100%</button>

@@ -24,8 +24,9 @@ source files, URLs, or logs.
 
 A render request is `{ "template": "<slug>", "variant": "<key>", "data": { ... } }`.
 `variant` defaults to the template's `variants.default`. `data` contains only
-the fields to override. Omitted fields use the field default, then the
-variant `content`, then any bundled asset. Unknown keys and wrong types are
+the fields to override. Omitted fields use the variant `content`, then the
+field default; image fields may take either from a template asset file. An
+empty string removes an image. Unknown keys and wrong types are
 rejected with `invalid_template_data`.
 
 Read the slug, the field keys, and the defaults from `src/templates/<slug>/template.tsx`, or

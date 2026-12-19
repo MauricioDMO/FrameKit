@@ -57,7 +57,6 @@ describe('field factories', () => {
   it('creates frozen image descriptors with every supported option', () => {
     const descriptor = api.field.image({
       label: 'Hero image',
-      placeholder: 'Upload a hero image',
       required: false,
       defaultValue: '/assets/images/hero.webp',
       scope: 'variant'
@@ -66,7 +65,6 @@ describe('field factories', () => {
     expect(descriptor).toEqual({
       kind: 'image',
       label: 'Hero image',
-      placeholder: 'Upload a hero image',
       required: false,
       defaultValue: '/assets/images/hero.webp',
       scope: 'variant'

@@ -132,7 +132,7 @@ describe('framekit CLI', () => {
     const result = await runCli(await createProject(), args)
 
     expect(result.code).toBe(1)
-    expect(result.stderr).toContain('Uso: framekit <generate|check|dev|build|start>')
+    expect(result.stderr).toContain('Uso: framekit <generate|check|dev|build|start|migrate-assets>')
   })
 
   it('rejects an empty template catalog without writing generated output', async () => {
@@ -192,6 +192,26 @@ describe('framekit CLI', () => {
 
     expect(result.code).toBe(0)
     expect((await readdir(path.join(root, '.framekit'))).filter((entry) => /^(check|summary)-/.test(entry))).toEqual([])
+  })
+
+  it('fails check on asset reference errors and only warns about asset layout issues', { timeout: 15_000 }, async () => {
+    const root = await createProject()
+    await addFrameKitRuntime(root)
+    const warnOnly = validTemplateSource.replace('fields: {}', "fields: { logo: { kind: 'image', label: 'Logo', required: false } }")
+    await addTemplate(root, warnOnly, 'legacy')
+    await mkdir(path.join(root, 'src', 'templates', 'legacy', 'assets', 'common'), { recursive: true })
+    await writeFile(path.join(root, 'src', 'templates', 'legacy', 'assets', 'common', 'logo.png'), 'png')
+
+    const warned = await runCli(root, ['check'])
+
+    expect(warned.code).toBe(0)
+    expect(warned.stderr).toContain('advertencia: assets/common/logo.png usa la estructura obsoleta')
+
+    await addTemplate(root, warnOnly.replace('content: { en: {} }', "content: { en: { logo: './assets/missing.png' } }"), 'broken')
+    const failed = await runCli(root, ['check'])
+
+    expect(failed.code).toBe(1)
+    expect(failed.stderr).toContain(`${path.join(root, 'src', 'templates', 'broken', 'template.tsx')}: content.en.logo: './assets/missing.png' no existe`)
   })
 
   it('renders every variant of static templates only and reports their render errors', { timeout: 15_000 }, async () => {

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { defineTemplate, field } from '@/index'
 
-import { getInitialState, loadPersistedState, rebaseState, resetVariant, selectVariant, updateField } from '@/editor/state/editor-state'
+import { clearField, getInitialState, loadPersistedState, rebaseState, resetVariant, selectVariant, updateField, withoutDataUrls } from '@/editor/state/editor-state'
 
 const definition = defineTemplate({
   meta: { title: 'Editor state' },
@@ -53,6 +53,20 @@ describe('editor state', () => {
 
     expect(reset.dataByVariant).toEqual({ en: { title: 'English title' } })
     expect(state.dataByVariant).toEqual({ en: { title: 'English title' }, fr: { title: 'Titre français' } })
+  })
+
+  it('clears one field of the active variant without mutating the previous state', () => {
+    const state = { selectedVariant: 'fr', dataByVariant: { en: { logo: '/en.png' }, fr: { logo: '/fr.png', title: 'Titre' } } }
+    const cleared = clearField(state, 'logo')
+
+    expect(cleared.dataByVariant).toEqual({ en: { logo: '/en.png' }, fr: { title: 'Titre' } })
+    expect(state.dataByVariant.fr).toEqual({ logo: '/fr.png', title: 'Titre' })
+  })
+
+  it('drops uploaded data URLs while keeping the other edits', () => {
+    const state = { selectedVariant: 'en', dataByVariant: { en: { logo: 'data:image/png;base64,AAAA', title: 'Title', count: 2 }, fr: { logo: '/fr.png' } } }
+
+    expect(withoutDataUrls(state).dataByVariant).toEqual({ en: { title: 'Title', count: 2 }, fr: { logo: '/fr.png' } })
   })
 
   it('preserves a live variant selection while dropping stale edits', () => {

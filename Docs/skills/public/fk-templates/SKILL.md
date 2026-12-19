@@ -18,7 +18,7 @@ Capture:
 - the visual direction from `DESIGN.md`, existing styles, and approved assets;
 - editable fields with their type, label, defaults, and validation;
 - content variants and whether their keys represent language, campaign, or another concept;
-- shared assets in `assets/common` and variant assets in `assets/<variant>`;
+- image assets in `assets/` (`<field>.<ext>` for every variant, `<field>.<variant>.<ext>` for one);
 - the composition order and which reusable `src/brand` components should be used;
 - the smallest validation and visual-check workflow.
 
@@ -77,4 +77,4 @@ src/templates/social-card/
 
 `definition.ts` owns dimensions, fields, and content variants. `artwork.tsx` receives typed render props. `template.tsx` combines them. Do not redeclare definition values or add a nested `template.tsx`.
 
-Use `assets/common` for shared images and `assets/<variant>` for variant-specific images. Put project-wide fallbacks in `public/assets` and reference them with root-relative paths. Read [Image Fields](references/image-fields.md) for precedence and uploads.
+Keep template images directly in `assets/`: `<field>.<ext>` for every variant, `<field>.<variant>.<ext>` for one, or any name referenced as `./assets/<file>` from `defaultValue` or `content`. Read images from `data` in `render`. Put project-wide fallbacks in `public/assets` and reference them with root-relative paths. Read [Image Fields](references/image-fields.md) for precedence and uploads.

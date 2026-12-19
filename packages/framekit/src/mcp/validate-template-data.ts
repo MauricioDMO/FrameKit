@@ -4,7 +4,8 @@ import { ImageRenderError } from '@/server/errors'
 import { decodeDataUrl } from '@/server/image-input/data-url'
 import { isSafeRootRelativePath, parseRemoteTarget } from '@/server/image-input/remote-target'
 import { unsupportedImage } from '@/server/image-input/shared'
-import type { TemplateAssetManifest, TemplateDefinition, TemplateRegistryEntry } from '@/types'
+import { resolveImageValue, type ImageValueSource } from '@/core/template-data/resolve-image'
+import type { TemplateDefinition, TemplateRegistryEntry } from '@/types'
 
 type FieldValue = string | number | boolean
 
@@ -15,7 +16,13 @@ export type TemplateDataFieldError =
   | ReturnType<typeof validateTemplateData>[string]
 
 export type TemplateDataValidationResult =
-  | { valid: true; variant: string; data: Record<string, FieldValue> }
+  | {
+    valid: true
+    variant: string
+    data: Record<string, FieldValue>
+    /** Where each image field's value came from: `edit` is the request data. */
+    imageSources: Record<string, ImageValueSource>
+  }
   | { valid: false; variant: string; fields: Record<string, TemplateDataFieldError> }
 
 /** Checks an image source without downloading it, mirroring what the render pipeline accepts. */
@@ -60,10 +67,7 @@ export function validateTemplateRequestData ({
 }): TemplateDataValidationResult {
   const errors: Record<string, TemplateDataFieldError> = {}
   const edits: Record<string, FieldValue> = {}
-  const assets: TemplateAssetManifest = {
-    common: { ...entry.assets.common },
-    variants: { ...entry.assets.variants, [variant]: { ...(entry.assets.variants[variant] ?? {}) } }
-  }
+  const assets = entry.assets
 
   for (const [key, value] of Object.entries(data)) {
     if (!Object.hasOwn(definition.fields, key)) {
@@ -84,14 +88,15 @@ export function validateTemplateRequestData ({
       continue
     }
 
-    try {
-      checkImageSource(value as string, allowedImageHosts)
-    } catch (error) {
-      errors[key] = { code: imageErrorCode(error) }
-      continue
+    if (value !== '') {
+      try {
+        checkImageSource(value as string, allowedImageHosts)
+      } catch (error) {
+        errors[key] = { code: imageErrorCode(error) }
+        continue
+      }
     }
-    if (field.scope === 'common') assets.common[key] = value as string
-    else assets.variants[variant][key] = value as string
+    edits[key] = value as string
   }
 
   const resolved = resolveTemplateData(definition, variant, edits, assets) as Record<string, FieldValue>
@@ -103,5 +108,9 @@ export function validateTemplateRequestData ({
 
   const summarized: Record<string, FieldValue> = {}
   for (const [key, value] of Object.entries(resolved)) summarized[key] = summarizeValue(value)
-  return { valid: true, variant, data: summarized }
+  const imageSources: Record<string, ImageValueSource> = {}
+  for (const [key, field] of Object.entries(definition.fields)) {
+    if (field.kind === 'image') imageSources[key] = resolveImageValue(definition, key, variant, edits, assets).source
+  }
+  return { valid: true, variant, data: summarized, imageSources }
 }

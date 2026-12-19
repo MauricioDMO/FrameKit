@@ -606,7 +606,7 @@ describe('writeTemplateModule', () => {
         height: 100,
         variants: { default: 'moon' },
         variantKeys: ['moon'],
-        assets: { common: {}, variants: {} }
+        assets: { common: {}, variants: {}, files: {} }
       }])
     } finally {
       await rm(root, { recursive: true, force: true })

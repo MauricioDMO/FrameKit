@@ -41,5 +41,13 @@ describe('validateTemplateRequestData', () => {
     expect(result.valid).toBe(true)
     expect(result.valid && result.data).toMatchObject({ headline: 'Launch', count: 3, accent: '#112233' })
     expect(result.valid && result.data.photo).toMatch(/^data:image\/png;base64,… \(\d+ base64 characters\)$/)
+    expect(result.valid && result.imageSources).toEqual({ photo: 'edit' })
+  })
+
+  it('treats an empty image as a removal that still has to satisfy required validation', () => {
+    const entry = createCardEntry({ common: {}, variants: { es: { photo: '/framekit/templates/social/card/photo.png' } } })
+    const result = validateTemplateRequestData({ entry, definition: cardDefinition, variant: 'es', data: { photo: '' }, allowedImageHosts })
+
+    expect(result).toEqual({ valid: false, variant: 'es', fields: { photo: { code: 'required' } } })
   })
 })

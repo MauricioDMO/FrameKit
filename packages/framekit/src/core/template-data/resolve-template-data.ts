@@ -1,5 +1,6 @@
 import type { InferTemplateData, TemplateAssetManifest, TemplateBase } from '@/types'
 import { getDefaultValues } from './get-default-values'
+import { resolveImageValue } from './resolve-image'
 
 const emptyAssets: TemplateAssetManifest = { common: {}, variants: {} }
 
@@ -40,13 +41,7 @@ export function resolveTemplateData<Definition extends TemplateBase> (
   applyValues(edits, 'edits')
 
   for (const [key, field] of Object.entries(definition.fields)) {
-    if (field.kind !== 'image') continue
-
-    const source = field.scope === 'common'
-      ? assets.common[key]
-      : assets.variants[variant]?.[key] ?? assets.common[key]
-
-    if (source) result[key] = source
+    if (field.kind === 'image') result[key] = resolveImageValue(definition, key, variant, edits, assets).value
   }
 
   return result as InferTemplateData<Definition>

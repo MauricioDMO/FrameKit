@@ -1,4 +1,5 @@
 import type { TemplateDataValidationError } from '@/core/validation'
+import type { ResolvedImage } from '@/core/template-data/resolve-image'
 import type { ImageFieldScope, TemplateFieldKind } from '@/types'
 
 export interface EditorMessages {
@@ -37,6 +38,50 @@ export interface EditorMessages {
   imageUploading: string
   imageLoadError: string
   imageUploadError: string
+  imageTooLarge: string
+  imageUrl: string
+  imageUrlApply: string
+  imageRemove: string
+  imageRestore: string
+  imageTargetLabel: string
+  imageTargetSessionHint: string
+  imageTargetVariant: string
+  imageTargetDefault: string
+  /** `{source}` is replaced by the value that takes precedence, such as `content.en.hero`. */
+  imageTargetShadowed: string
+  imageSaved: string
+  imageSourceLabel: string
+  imageSourceEdit: string
+  imageSourceContent: string
+  imageSourceVariantAsset: string
+  imageSourceDefault: string
+  imageSourceDefaultAsset: string
+  imageSourceNone: string
+}
+
+export type ImageFieldLabels = Pick<EditorMessages, Extract<keyof EditorMessages, `image${string}`>>
+
+/** Template file a session image can be saved to: `assets/<key>.<variant>.<ext>` or `assets/<key>.<ext>`. */
+export type ImageFileTarget = 'variant' | 'default'
+
+export interface ImageTargetOption {
+  target: ImageFileTarget
+  /** Value that would still win in the selected variant, such as `content.en.hero`. */
+  shadowedBy?: string
+}
+
+export interface ImageFieldControls {
+  labels: ImageFieldLabels
+  source: ResolvedImage
+  /** Code location of the current value, such as `content.en.hero`, when it comes from the definition. */
+  sourceLocation?: string
+  /** File targets for saving an uploaded session image; empty when files cannot be written. */
+  targets: ImageTargetOption[]
+  /** Stores the file as a session image in this browser. */
+  onUpload: (file: File) => Promise<void>
+  /** Writes the current session image to a template file. */
+  onSave: (target: ImageFileTarget) => Promise<void>
+  onReset: () => void
 }
 
 export interface TemplateField {
@@ -55,19 +100,12 @@ export interface TemplateField {
   placeholder?: string
 }
 
-export interface ImageFieldLabels {
-  select: string
-  uploading: string
-  loadError: string
-}
-
 export interface EditorFieldProps {
   field: TemplateField
   value: string | number | boolean
   onChange: (value: string | number | boolean) => void
   error?: string
   onValidationError?: (error?: TemplateDataValidationError) => void
-  imageLabels?: ImageFieldLabels
+  image?: ImageFieldControls
   colorPickerLabel?: string
-  onImageUpload?: (file: File) => Promise<void>
 }

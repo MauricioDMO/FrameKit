@@ -14,6 +14,13 @@ read-only and does not regenerate. `check` does not call `render` or test PNG
 export. `dev` uses `FRAMEKIT_HOST`, then `HOST`, then `localhost`; `PORT`
 defaults to `3000` and must be 1-65535.
 
+`check` also reports template image assets: missing `./assets/...` references
+fail, while deprecated layouts, unused files, and code-versus-file conflicts are
+printed as `advertencia:` warnings. `framekit migrate-assets` renames
+deprecated `assets/common/<field>.<ext>` and `assets/<variant>/<field>.<ext>`
+files to `assets/<field>.<ext>` and `assets/<field>.<variant>.<ext>`; it moves
+nothing when a destination already exists.
+
 `start`, `dev`, and the generated Dockerfile set the glibc allocator variables
 `MALLOC_ARENA_MAX=2`, `MALLOC_MMAP_THRESHOLD_=131072`, and
 `MALLOC_TRIM_THRESHOLD_=131072` so large render buffers return to the operating

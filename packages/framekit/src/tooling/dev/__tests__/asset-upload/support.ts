@@ -14,6 +14,7 @@ export const newAssetBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x
 
 export type UploadBody = {
   templateSlug: string
+  target: 'variant' | 'default'
   variant: string
   fieldKey: string
   mimeType: string
@@ -33,6 +34,7 @@ export type TestResponse = ServerResponse & {
 export type ProjectFixture = {
   root: string
   assetsDirectory: string
+  legacyDirectory: string
   oldAsset: string
   newAsset: string
   traversalDirectory: string
@@ -74,6 +76,7 @@ export function responseFor (): TestResponse {
 export function uploadBody (overrides: Partial<UploadBody> = {}): string {
   return JSON.stringify({
     templateSlug,
+    target: 'variant',
     variant,
     fieldKey,
     mimeType: 'image/png',
@@ -103,18 +106,20 @@ export function expectJsonResponse (
 export async function createProject (assetFieldKey = fieldKey): Promise<ProjectFixture> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'framekit-upload-'))
   const template = path.join(root, 'src', 'templates', 'social', 'post')
-  const assetsDirectory = path.join(template, 'assets', variant)
-  const oldAsset = path.join(assetsDirectory, `${assetFieldKey}.jpg`)
+  const assetsDirectory = path.join(template, 'assets')
+  const legacyDirectory = path.join(assetsDirectory, variant)
+  const oldAsset = path.join(legacyDirectory, `${assetFieldKey}.jpg`)
 
   try {
-    await mkdir(assetsDirectory, { recursive: true })
+    await mkdir(legacyDirectory, { recursive: true })
     await writeFile(path.join(template, 'template.tsx'), '')
     await writeFile(oldAsset, oldAssetBytes)
     return {
       root,
       assetsDirectory,
+      legacyDirectory,
       oldAsset,
-      newAsset: path.join(assetsDirectory, `${assetFieldKey}.png`),
+      newAsset: path.join(assetsDirectory, `${assetFieldKey}.${variant}.png`),
       traversalDirectory: path.join(template, 'outside')
     }
   } catch (error) {

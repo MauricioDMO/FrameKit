@@ -158,13 +158,13 @@ describe('FrameKitNavigation', () => {
     expect(link.getAttribute('href')).toBe('/editor/catalog/category/first')
     expect(link.getAttribute('aria-current')).toBe('page')
     expect(link.className).toContain('bg-white/10')
-    expect(link.className).not.toContain('bg-fk-mint-200')
+    expect(link.className.split(' ')).not.toContain('bg-fk-mint-200')
     expect(link.querySelector('span[aria-hidden="true"]')).toBeNull()
     expect(link.style.paddingLeft).toBe('41px')
     const scopeLine = document.querySelector('div.relative > span[aria-hidden="true"]')
     expect(scopeLine).toBeTruthy()
     expect((scopeLine as HTMLElement).style.left).toBe('17px')
-    expect(screen.getByRole('button', { name: 'Catalog' }).className).toContain('focus:ring-2')
+    expect(screen.getByRole('button', { name: 'Catalog' }).className).toContain('focus-visible:')
   })
 
   it('keeps folders and template links keyboard-focusable with visible focus styles', () => {
@@ -179,11 +179,11 @@ describe('FrameKitNavigation', () => {
 
     folder.focus()
     expect(document.activeElement).toBe(folder)
-    expect(folder.className).toContain('focus:ring-2')
+    expect(folder.className).toContain('focus-visible:')
 
     link.focus()
     expect(document.activeElement).toBe(link)
-    expect(link.className).toContain('focus:ring-2')
+    expect(link.className).toContain('focus-visible:')
   })
 
   it('keeps the selected template visible when its folders are collapsed', () => {
@@ -194,6 +194,53 @@ describe('FrameKitNavigation', () => {
     expect(screen.getByRole('button', { name: 'Catalog' }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('button', { name: 'Category' }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('link', { name: 'First' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('moves focus through visible items and opens, enters, and closes folders with arrow keys', () => {
+    localStorage.setItem('framekit:navigation:v1', JSON.stringify({ 'catalog/category': false }))
+    render(<FrameKitNavigationTree nodes={[unselectedNavigation]} />)
+
+    const catalog = screen.getByRole('button', { name: 'Catalog' })
+    const category = screen.getByRole('button', { name: 'Category' })
+    const press = (key: string) => fireEvent.keyDown(document.activeElement as HTMLElement, { key })
+
+    catalog.focus()
+    press('ArrowDown')
+    expect(document.activeElement).toBe(category)
+
+    press('ArrowRight')
+    expect(category.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(category)
+
+    press('ArrowRight')
+    const other = screen.getByRole('link', { name: 'Other' })
+    expect(document.activeElement).toBe(other)
+
+    press('ArrowLeft')
+    expect(document.activeElement).toBe(category)
+
+    press('ArrowLeft')
+    expect(category.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(category)
+
+    press('ArrowLeft')
+    expect(document.activeElement).toBe(catalog)
+
+    press('End')
+    expect(document.activeElement).toBe(category)
+    press('ArrowUp')
+    expect(document.activeElement).toBe(catalog)
+  })
+
+  it('moves to the parent instead of closing a folder that holds the selected template', () => {
+    render(<FrameKitNavigationTree nodes={[navigation]} pathname="/editor/catalog/category/first" />)
+
+    const category = screen.getByRole('button', { name: 'Category' })
+    category.focus()
+    fireEvent.keyDown(category, { key: 'ArrowLeft' })
+
+    expect(category.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Catalog' }))
   })
 
   it('toggles sibling folders independently and persists both states', () => {

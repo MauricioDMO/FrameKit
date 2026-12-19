@@ -14,7 +14,7 @@ export function ChoiceField ({ field, value, onChange, error }: EditorFieldProps
       aria-describedby={error ? `${field.key}-error` : undefined}
       value={stringValue}
       onChange={(event) => onChange(event.target.value)}
-      className={controlClass}
+      className={`studio-select ${controlClass}`}
     >
       {!hasDeclaredValue && <option value={stringValue} hidden disabled>{stringValue}</option>}
       {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}

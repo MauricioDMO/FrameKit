@@ -36,8 +36,8 @@ Write a concise root-level `DESIGN.md` with these sections:
 4. **Composition:** default margins, grid or alignment rules, spacing rhythm,
    focal point, layering, and how the rules adapt to the project's output sizes.
 5. **Images and assets:** approved image treatment, cropping, logos, icons,
-   asset sources, and the distinction between `assets/common`, variant assets,
-   and `public/assets`.
+   asset sources, and the distinction between template assets (`assets/<field>.<ext>`
+   and `assets/<field>.<variant>.<ext>`) and `public/assets`.
 6. **Content and data:** voice, capitalization, text-length expectations, and
    which public values may come from `src/profile.ts`.
 7. **Reuse boundaries:** which visual patterns belong in `src/brand/` and which

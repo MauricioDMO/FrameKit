@@ -179,35 +179,30 @@ describe('resolveTemplateData', () => {
     })
   })
 
-  it('resolves image fields from variant assets before common assets', () => {
+  it('lets image edits and content override asset files and resolves ./assets references', () => {
     const definition = defineTemplate({
       meta: { title: 'Asset precedence' },
       width: 100,
       height: 100,
       fields: {
-        hero: field.image({ label: 'Hero', scope: 'variant' }),
-        background: field.image({ label: 'Background', scope: 'common' })
+        hero: field.image({ label: 'Hero' }),
+        logo: field.image({ label: 'Logo' }),
+        background: field.image({ label: 'Background' })
       },
-      content: { en: {}, es: {} },
+      content: { en: { logo: './assets/brand.svg' } },
       variants: { default: 'en' },
       render: () => null
     })
 
-    expect(resolveTemplateData(definition, 'en', {
+    expect(resolveTemplateData(definition, 'en', { hero: '/edited/hero.svg' }, {
+      common: { hero: '/common/hero.svg', logo: '/common/logo.svg', background: '/common/background.svg' },
+      variants: { en: { hero: '/en/hero.webp', logo: '/en/logo.webp' } },
+      files: { 'assets/brand.svg': '/framekit/templates/demo/brand.svg' }
+    })).toEqual({
       hero: '/edited/hero.svg',
-      background: '/edited/background.svg'
-    }, {
-      common: { hero: '/common/hero.svg', background: '/common/background.svg' },
-      variants: { en: { hero: '/en/hero.webp', background: '/en/background.webp' } }
-    })).toEqual({ hero: '/en/hero.webp', background: '/common/background.svg' })
-
-    expect(resolveTemplateData(definition, 'es', {
-      hero: '/edited/hero.svg',
-      background: '/edited/background.svg'
-    }, {
-      common: { hero: '/common/hero.svg', background: '/common/background.svg' },
-      variants: {}
-    })).toEqual({ hero: '/common/hero.svg', background: '/common/background.svg' })
+      logo: '/framekit/templates/demo/brand.svg',
+      background: '/common/background.svg'
+    })
   })
 
   it('applies falsy boolean, number, and text edits', () => {

@@ -1,7 +1,8 @@
-import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, rmdir, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { assertRasterSignature, decodeStrictBase64, type RasterMimeType } from '@/shared/raster-image'
+import { imageExtensions, legacyCommonDirectory } from '@/tooling/discovery/find-assets'
 import { findTemplates } from '@/tooling/discovery/find-templates'
 import { AssetUploadError } from './errors'
 
@@ -14,8 +15,12 @@ const mimeExtensions: Record<string, string> = {
   'image/webp': '.webp'
 }
 
+/** `variant` writes `assets/<key>.<variant>.<ext>`; `default` writes `assets/<key>.<ext>` for every variant. */
+export type AssetUploadTarget = 'variant' | 'default'
+
 export interface ReplaceAssetInput {
   templateSlug: string
+  target: AssetUploadTarget
   variant: string
   fieldKey: string
   mimeType: string
@@ -39,11 +44,39 @@ function validateImageSignature (mimeType: string, bytes: Buffer): void {
   }
 }
 
-export async function replaceAsset (projectRoot: string, input: ReplaceAssetInput): Promise<void> {
+async function removeImages (directory: string, stem: string): Promise<void> {
+  let entries
+  try {
+    entries = await readdir(directory, { withFileTypes: true })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+    throw error
+  }
+
+  for (const entry of entries) {
+    const extension = path.extname(entry.name).toLowerCase()
+    if (!entry.isFile() || !imageExtensions.has(extension)) continue
+    if (entry.name.slice(0, -extension.length) === stem) await unlink(path.join(directory, entry.name))
+  }
+}
+
+async function removeIfEmpty (directory: string): Promise<void> {
+  try {
+    await rmdir(directory)
+  } catch {
+    // Not empty or already gone.
+  }
+}
+
+/** Writes the uploaded image to the template's assets and returns its template-relative path. */
+export async function replaceAsset (projectRoot: string, input: ReplaceAssetInput): Promise<string> {
   if (!identifierPattern.test(input.fieldKey)) {
     throw new AssetUploadError(400, 'La key del field no es válida')
   }
-  if (input.variant !== 'common' && !identifierPattern.test(input.variant)) {
+  if (input.target !== 'variant' && input.target !== 'default') {
+    throw new AssetUploadError(400, 'El destino del asset no es válido')
+  }
+  if (input.target === 'variant' && !identifierPattern.test(input.variant)) {
     throw new AssetUploadError(400, 'La variante no es válida')
   }
 
@@ -57,15 +90,17 @@ export async function replaceAsset (projectRoot: string, input: ReplaceAssetInpu
   const template = templates.find((candidate) => candidate.slug === input.templateSlug)
   if (!template) throw new AssetUploadError(404, 'La plantilla no existe')
 
-  const assetsDirectory = path.join(template.absolutePath, 'assets', input.variant)
+  const assetsDirectory = path.join(template.absolutePath, 'assets')
+  const stem = input.target === 'variant' ? `${input.fieldKey}.${input.variant}` : input.fieldKey
+  const legacyDirectory = path.join(assetsDirectory, input.target === 'variant' ? input.variant : legacyCommonDirectory)
+
+  // Replace every file that fills the same slot, including the deprecated layout.
   await mkdir(assetsDirectory, { recursive: true })
+  await removeImages(assetsDirectory, stem)
+  await removeImages(legacyDirectory, input.fieldKey)
+  await removeIfEmpty(legacyDirectory)
 
-  for (const entry of await readdir(assetsDirectory, { withFileTypes: true })) {
-    const extension = path.extname(entry.name).toLowerCase()
-    if (!entry.isFile() || !['.avif', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp'].includes(extension)) continue
-    if (entry.name.slice(0, -extension.length) !== input.fieldKey) continue
-    await unlink(path.join(assetsDirectory, entry.name))
-  }
-
-  await writeFile(path.join(assetsDirectory, `${input.fieldKey}${extension}`), bytes)
+  const fileName = `${stem}${extension}`
+  await writeFile(path.join(assetsDirectory, fileName), bytes)
+  return `assets/${fileName}`
 }
