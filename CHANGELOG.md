@@ -4,7 +4,7 @@
 
 ## 2.0.0
 
-This release also includes `@mauriciodmo/create-framekit` 1.2.0.
+This release also includes `@mauriciodmo/create-framekit` 2.0.0.
 
 This release contains breaking changes to image fields in
 `@mauriciodmo/framekit`. To update an existing project, see the
