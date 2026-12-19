@@ -31,6 +31,19 @@ const enMessages = {
       en: 'English'
     }
   },
+  quickAccess: {
+    openLabel: 'Search templates',
+    dialogLabel: 'Go to template',
+    searchLabel: 'Search templates',
+    searchPlaceholder: 'Search by name or folder...',
+    resultsLabel: 'Templates',
+    noResults: 'No templates match "{query}".',
+    hint: '↑↓ to move · Enter to open · Ctrl+Alt+P to pin · Esc to close',
+    pinnedLabel: 'Pinned',
+    recentLabel: 'Recent',
+    pinLabel: 'Pin {title}',
+    unpinLabel: 'Unpin {title}'
+  },
   editor: {
     templateEditor: 'Template editor',
     reset: 'Reset',
@@ -66,10 +79,28 @@ const enMessages = {
     errorInvalidColor: 'Enter a valid hexadecimal color (#RRGGBB)',
     errorInvalidChoice: 'Select a valid option',
     errorInvalidBoolean: 'Enter a valid boolean value',
-    imageSelect: 'Upload image',
+    imageSelect: 'Upload',
     imageUploading: 'Uploading...',
-    imageLoadError: 'The asset could not be loaded',
-    imageUploadError: 'The asset could not be uploaded'
+    imageLoadError: 'The image could not be loaded',
+    imageUploadError: 'The image could not be uploaded',
+    imageTooLarge: 'The image exceeds the 8 MB limit',
+    imageUrl: 'URL',
+    imageUrlApply: 'Use',
+    imageRemove: 'Remove',
+    imageRestore: 'Restore',
+    imageTargetLabel: 'Save to the template',
+    imageTargetSessionHint: 'This image is only in this browser.',
+    imageTargetVariant: 'Variant',
+    imageTargetDefault: 'Default',
+    imageTargetShadowed: '{source} takes precedence',
+    imageSaved: 'Image saved to the template',
+    imageSourceLabel: 'Source',
+    imageSourceEdit: 'Session',
+    imageSourceContent: 'Variant content',
+    imageSourceVariantAsset: 'Variant file',
+    imageSourceDefault: 'Default value',
+    imageSourceDefaultAsset: 'Default file',
+    imageSourceNone: 'No image'
   },
   brand: {
     componentLabel: 'Brand component',

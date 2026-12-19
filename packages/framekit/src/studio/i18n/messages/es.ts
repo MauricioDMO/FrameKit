@@ -31,6 +31,19 @@ const esMessages = {
       en: 'English'
     }
   },
+  quickAccess: {
+    openLabel: 'Buscar plantillas',
+    dialogLabel: 'Ir a una plantilla',
+    searchLabel: 'Buscar plantillas',
+    searchPlaceholder: 'Busca por nombre o carpeta...',
+    resultsLabel: 'Plantillas',
+    noResults: 'Ninguna plantilla coincide con "{query}".',
+    hint: '↑↓ para moverte · Enter para abrir · Ctrl+Alt+P para fijar · Esc para cerrar',
+    pinnedLabel: 'Fijadas',
+    recentLabel: 'Recientes',
+    pinLabel: 'Fijar {title}',
+    unpinLabel: 'Desfijar {title}'
+  },
   editor: {
     templateEditor: 'Editor de plantilla',
     reset: 'Restablecer',
@@ -66,10 +79,28 @@ const esMessages = {
     errorInvalidColor: 'Ingresa un color hexadecimal válido (#RRGGBB)',
     errorInvalidChoice: 'Selecciona una opción válida',
     errorInvalidBoolean: 'El valor booleano no es válido',
-    imageSelect: 'Subir imagen',
+    imageSelect: 'Subir',
     imageUploading: 'Subiendo...',
-    imageLoadError: 'No se pudo cargar el asset',
-    imageUploadError: 'No se pudo subir el asset'
+    imageLoadError: 'No se pudo cargar la imagen',
+    imageUploadError: 'No se pudo subir la imagen',
+    imageTooLarge: 'La imagen supera el límite de 8 MB',
+    imageUrl: 'URL',
+    imageUrlApply: 'Usar',
+    imageRemove: 'Quitar',
+    imageRestore: 'Restablecer',
+    imageTargetLabel: 'Guardar en el template',
+    imageTargetSessionHint: 'Esta imagen solo está en este navegador.',
+    imageTargetVariant: 'Variante',
+    imageTargetDefault: 'Por defecto',
+    imageTargetShadowed: '{source} tiene prioridad',
+    imageSaved: 'Imagen guardada en el template',
+    imageSourceLabel: 'Origen',
+    imageSourceEdit: 'Sesión',
+    imageSourceContent: 'Contenido de la variante',
+    imageSourceVariantAsset: 'Archivo de la variante',
+    imageSourceDefault: 'Valor por defecto',
+    imageSourceDefaultAsset: 'Archivo por defecto',
+    imageSourceNone: 'Sin imagen'
   },
   brand: {
     componentLabel: 'Componente de marca',

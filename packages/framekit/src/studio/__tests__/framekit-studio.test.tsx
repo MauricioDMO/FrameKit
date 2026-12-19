@@ -129,6 +129,7 @@ describe('FrameKitStudio empty state', () => {
 
 describe('FrameKitStudio integration', () => {
   it('renders the editor without a user', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const entry = createTemplateEntry()
 
@@ -239,6 +240,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('shows the localized loading state while the template loader is pending', () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const entry = createTemplateEntry()
     entry.load.mockReturnValue(new Promise<Awaited<ReturnType<typeof entry.load>>>(() => undefined))
@@ -257,6 +259,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('shows the localized not-found state for an unknown template slug', async () => {
+    route.pathname = '/editor/social/missing'
     route.params = { slug: ['social', 'missing'] }
     const entry = createTemplateEntry()
 
@@ -273,7 +276,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('shows the localized brand loading state while the loader is pending', () => {
-    route.pathname = '/brand'
+    route.pathname = '/brand/communication/hero'
     route.params = { slug: ['communication', 'hero'] }
     const { brand } = createBrandEntry()
     brand.load.mockReturnValue(new Promise<Awaited<ReturnType<typeof brand.load>>>(() => undefined))
@@ -292,7 +295,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('shows the exact not-found state for an unknown brand slug', async () => {
-    route.pathname = '/brand'
+    route.pathname = '/brand/communication/missing'
     route.params = { slug: ['communication', 'missing'] }
     const { brand } = createBrandEntry()
 
@@ -309,6 +312,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('shows loading instead of keeping the previous template ready during navigation', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const first = createTemplateEntry({ meta: { title: 'First template' } })
     const view = render(
@@ -321,6 +325,7 @@ describe('FrameKitStudio integration', () => {
 
     const next = createTemplateEntry({ slug: 'social/launch', meta: { title: 'Next template' } })
     next.load.mockReturnValue(new Promise<Awaited<ReturnType<typeof next.load>>>(() => undefined))
+    route.pathname = '/editor/social/launch'
     route.params = { slug: ['social', 'launch'] }
     view.rerender(
       <FrameKitLocaleProvider initialLocale="en">
@@ -333,6 +338,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('ignores a template loader result that resolves after navigation', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const first = createTemplateEntry({ meta: { title: 'First template' } })
     const firstModule = await first.load()
@@ -351,6 +357,7 @@ describe('FrameKitStudio integration', () => {
       </FrameKitLocaleProvider>
     )
 
+    route.pathname = '/editor/social/launch'
     route.params = { slug: ['social', 'launch'] }
     view.rerender(
       <FrameKitLocaleProvider initialLocale="en">
@@ -371,6 +378,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('ignores a template loader result after switching to the brand route', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const template = createTemplateEntry({ meta: { title: 'Stale template' } })
     const templateModule = await template.load()
@@ -451,6 +459,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('ignores a template loader result after replacing the active manifest', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const previous = createTemplateEntry({ meta: { title: 'Previous template' } })
     const previousModule = await previous.load()
@@ -488,6 +497,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('passes exact resolved props to the selected template renderer', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const onRender = vi.fn()
     const entry = createTemplateEntry({ onRender })
@@ -517,6 +527,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('uses registry metadata for the selected template without a slug fallback', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const entry = createTemplateEntry()
 
@@ -544,6 +555,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('rejects a registry definition with different dimensions', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
 
     render(
@@ -556,6 +568,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('rejects a registry definition with a different height', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
 
     render(
@@ -568,6 +581,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('rejects a loaded definition that fails validation', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const entry = createTemplateEntry()
     entry.load.mockResolvedValue({ default: {} as never })
@@ -582,6 +596,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('keeps the selected variant independent from the Studio interface locale', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const entry = createTemplateEntry()
 
@@ -603,6 +618,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('uses a localized load error instead of exposing the loader error', async () => {
+    route.pathname = '/editor/social/campaign'
     route.params = { slug: ['social', 'campaign'] }
     const entry = createTemplateEntry()
     entry.load.mockRejectedValue(new Error('private loader failure'))
@@ -637,7 +653,7 @@ describe('FrameKitStudio integration', () => {
   })
 
   it('uses the localized brand load error instead of exposing the loader error', async () => {
-    route.pathname = '/brand'
+    route.pathname = '/brand/communication/hero'
     route.params = { slug: ['communication', 'hero'] }
     const { brand } = createBrandEntry()
     brand.load.mockRejectedValue(new Error('private brand loader failure'))

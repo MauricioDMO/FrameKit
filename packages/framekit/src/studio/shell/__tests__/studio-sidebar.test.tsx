@@ -71,7 +71,7 @@ describe('StudioSidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Colapsar navegación' }))
     expect(screen.queryByRole('navigation')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Opciones' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Expandir navegación' }).getAttribute('title')).toBe('Expandir navegación')
+    expect(screen.getByRole('button', { name: 'Expandir navegación' }).getAttribute('title')).toBe('Expandir navegación (Ctrl+B)')
 
     fireEvent.click(screen.getByRole('button', { name: 'Expandir navegación' }))
     expect(screen.getByRole('navigation').getAttribute('aria-label')).toBe('Plantillas')

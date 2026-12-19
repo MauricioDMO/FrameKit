@@ -17,6 +17,11 @@ export interface FrameKitStudioMessages {
     settingsLabel: string, appearanceLabel: string, themeToggleLabel: string, developedBy: string
     languageNames: Record<FrameKitLocale, string>
   }
+  quickAccess: {
+    openLabel: string, dialogLabel: string, searchLabel: string, searchPlaceholder: string
+    resultsLabel: string, noResults: string, hint: string
+    pinnedLabel: string, recentLabel: string, pinLabel: string, unpinLabel: string
+  }
   editor: EditorMessages & { loadingLabel: string, loadError: string, invalidDefinition: string, dataError: string }
   brand: {
     componentLabel: string, previewLabel: string, descriptionLabel: string, editHint: string, loadingLabel: string, loadError: string

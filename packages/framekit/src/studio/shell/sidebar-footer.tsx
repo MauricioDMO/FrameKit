@@ -35,7 +35,7 @@ export function SidebarFooter ({ user, messages, locale, onLocaleChange, setting
           aria-label={messages.appearanceLabel}
           aria-controls="sidebar-settings"
           aria-expanded={settingsOpen}
-          className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 text-sm font-bold text-fk-mint-200 transition hover:bg-white/15 focus:ring-2 focus:ring-fk-mint-200 focus:outline-none"
+          className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 text-sm font-bold text-fk-mint-200 transition hover:bg-white/15 outline-none focus-visible:ring-2 focus-visible:ring-fk-mint-200"
         >
           <IconAdjustmentsHorizontal size={17} aria-hidden="true" />
           {messages.appearanceLabel}

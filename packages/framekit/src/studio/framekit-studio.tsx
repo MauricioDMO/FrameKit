@@ -1,6 +1,6 @@
 'use client'
 
-import { useParams, usePathname } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -9,6 +9,7 @@ import { manifestToNavigation } from '@/editor/navigation/navigation'
 import type { TemplateRegistryEntry } from '@/types'
 import { FrameKitBrandCatalog } from './brand/brand-catalog'
 import { useFrameKitLocale } from './i18n/locale-provider'
+import { useTemplateQuickAccess } from './quick-access/use-template-quick-access'
 import { FrameKitStudioShell } from './shell/framekit-studio-shell'
 import { EmptyState, LoadingState, MessageState, NotFoundState } from './states/studio-states'
 import type { FrameKitStudioBrand, FrameKitStudioProps, FrameKitStudioSection } from './types'
@@ -19,9 +20,10 @@ const emptyTemplates: readonly TemplateRegistryEntry[] = []
 const emptyBrands: readonly FrameKitStudioBrand[] = []
 
 export function FrameKitStudio ({ templates = emptyTemplates, brands = emptyBrands, user }: FrameKitStudioProps) {
-  const { slug: segments } = useParams<{ slug?: string[] }>()
+  // Read the slug from the URL, not route params: the sidebar switches templates with history.pushState,
+  // which updates usePathname without re-rendering the server page that provides the params.
   const pathname = usePathname()
-  const slug = segments?.join('/')
+  const slug = slugFromPathname(pathname)
   const section: FrameKitStudioSection = pathname === '/brand' || pathname.startsWith('/brand/')
     ? 'brand'
     : pathname === '/settings' || pathname.startsWith('/settings/')
@@ -41,6 +43,11 @@ export function FrameKitStudio ({ templates = emptyTemplates, brands = emptyBran
       ? manifestToNavigation(templates, '/editor')
       : []
   const loadState = useStudioResource({ slug, section, templates, brands })
+  const quickAccess = useTemplateQuickAccess({
+    templates,
+    currentSlug: section === 'editor' ? slug : undefined,
+    loadedSlug: loadState.status === 'ready' && loadState.kind === 'template' ? loadState.entry.slug : undefined
+  })
 
   function toggleSidebar () {
     setSidebarCollapsed((collapsed) => !collapsed)
@@ -61,8 +68,18 @@ export function FrameKitStudio ({ templates = emptyTemplates, brands = emptyBran
   else content = <NotFoundState section={section} messages={messages} />
 
   return (
-    <FrameKitStudioShell user={currentUser} section={section} navigation={navigation} messages={messages} locale={locale} onLocaleChange={setLocale} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar}>
+    <FrameKitStudioShell user={currentUser} section={section} navigation={navigation} messages={messages} locale={locale} onLocaleChange={setLocale} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} quickAccess={quickAccess}>
       {content}
     </FrameKitStudioShell>
   )
+}
+
+function slugFromPathname (pathname: string): string | undefined {
+  const segments = pathname.split('/').filter(Boolean).slice(1)
+  if (segments.length === 0) return undefined
+  try {
+    return segments.map(decodeURIComponent).join('/')
+  } catch {
+    return segments.join('/')
+  }
 }
