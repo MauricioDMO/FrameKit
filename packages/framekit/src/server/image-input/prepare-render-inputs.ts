@@ -81,6 +81,7 @@ export async function prepareRenderInputs ({
   if (!Object.hasOwn(definition.content, variant)) invalidTemplateData()
 
   const preparedAssets: TemplateAssetManifest = {
+    ...assets,
     common: { ...assets.common },
     variants: { ...assets.variants }
   }

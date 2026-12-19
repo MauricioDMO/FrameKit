@@ -184,6 +184,11 @@ describe('template generation integration', () => {
           variantKeys: ['es', 'en'],
           assets: {
             common: { logo: '/framekit/templates/alpha/post/common/logo.svg' },
+            files: {
+              'assets/common/logo.svg': '/framekit/templates/alpha/post/common/logo.svg',
+              'assets/en/portrait.webp': '/framekit/templates/alpha/post/en/portrait.webp',
+              'assets/es/portrait.png': '/framekit/templates/alpha/post/es/portrait.png'
+            },
             variants: {
               en: { portrait: '/framekit/templates/alpha/post/en/portrait.webp' },
               es: { portrait: '/framekit/templates/alpha/post/es/portrait.png' }
@@ -203,7 +208,7 @@ describe('template generation integration', () => {
           height: 1920,
           variants: { default: 'summer', labels: { summer: 'Summer', winter: 'Winter' } },
           variantKeys: ['summer', 'winter'],
-          assets: { common: {}, variants: {} }
+          assets: { common: {}, files: {}, variants: {} }
         }
       ])
 

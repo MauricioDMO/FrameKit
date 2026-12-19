@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { defineTemplate, field, resolveTemplateData } from '@/index'
 import { prepareRenderInputs as facadePrepareRenderInputs } from '@/server'
 import { prepareRenderInputs, type RenderInputImages } from '@/server/image-input/index'
 
@@ -11,6 +12,27 @@ afterEach(() => {
 })
 
 describe('prepareRenderInputs', () => {
+  it('preserves template file references for image resolution', async () => {
+    const template = defineTemplate({
+      meta: { title: 'Template asset' },
+      width: 100,
+      height: 100,
+      fields: { image: field.image({ label: 'Image', defaultValue: './assets/hero.svg' }) },
+      content: { en: {} },
+      variants: { default: 'en' },
+      render: () => null
+    })
+    const result = await prepareRenderInputs({
+      definition: template,
+      variant: 'en',
+      assets: { common: {}, variants: {}, files: { 'assets/hero.svg': '/framekit/templates/example/hero.svg' } },
+      allowedImageHosts: new Set()
+    })
+
+    expect(result.edits).toEqual({})
+    expect(resolveTemplateData(template, 'en', {}, result.assets).image).toBe('/framekit/templates/example/hero.svg')
+  })
+
   it('is the only preparation boundary exposed by the server facade', () => {
     expect(facadePrepareRenderInputs).toBe(prepareRenderInputs)
   })

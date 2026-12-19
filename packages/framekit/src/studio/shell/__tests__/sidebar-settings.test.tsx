@@ -72,11 +72,11 @@ describe('FrameKitStudioSettings', () => {
 
     const theme = screen.getByRole('button', { name: 'Cambiar tema' })
     fireEvent.click(theme)
-    expect(document.documentElement.className).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
     expect(document.cookie).toBe('theme=dark')
 
     fireEvent.click(theme)
-    expect(document.documentElement.className).toBe('')
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
     expect(document.cookie).toBe('theme=light')
   })
 })
