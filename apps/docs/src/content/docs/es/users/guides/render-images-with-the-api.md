@@ -95,6 +95,8 @@ Si un campo de imagen declarado recibe una URL HTTPS, añade únicamente su host
 
 Prefiere los recursos del proyecto relativos a la raíz cuando la imagen ya forma parte de la aplicación generada. Ni los recursos públicos ni los bundles del cliente deben contener el token de API.
 
+Un valor de imagen en `data` reemplaza la imagen de la plantilla en esa solicitud, incluidos los archivos de recursos. Omite el campo para conservar la imagen de la plantilla, o envía una cadena vacía `""` para quitarla; en ese caso, un campo de imagen obligatorio falla con `invalid_template_data`. Consulta [entradas de imagen](/es/users/reference/http-api/image-inputs).
+
 ## Renderizar desde un script o un agente
 
 Los proyectos generados incluyen la skill de agente `fk-render`. Su script envía una solicitud de renderizado y guarda el PNG sin dependencias adicionales:

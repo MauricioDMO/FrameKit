@@ -21,6 +21,6 @@ A FrameKit template is a code-defined React render function plus the metadata, d
 
 - [Create a template](/en/users/guides/create-template) — write a complete inline definition.
 - [Split a template definition](/en/users/guides/split-template-definition) — separate definition data from a more complex React component.
-- [Use image assets](/en/users/guides/use-image-assets) — add common, variant, and public images.
+- [Use image assets](/en/users/guides/use-image-assets) — add default, variant, referenced, and public images.
 
 For the complete versionless contract and validation behavior, see the [template reference](/en/users/reference/template).

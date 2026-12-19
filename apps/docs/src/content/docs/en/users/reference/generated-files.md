@@ -26,20 +26,26 @@ The generated registry is an integration surface for the generated project, not 
 
 ## Copied template assets
 
-Generation removes and recreates `public/framekit/templates/`, then copies discovered files from template-local asset directories into it. Assets are discovered from direct files under `src/templates/<slug>/assets/common/` and `assets/<variant>/`; the generated manifest maps those files to URLs such as:
+Generation removes and recreates `public/framekit/templates/`, then copies discovered files from template-local asset directories into it. Assets are discovered from direct image files under `src/templates/<slug>/assets/` and copied to `public/framekit/templates/<slug>/<file>`. The generated manifest maps `assets/<key>.<ext>` files under `common`, `assets/<key>.<variant>.<ext>` files under `variants`, and every file by its template-relative path under `files`:
 
 ```ts
 {
   common: {
-    logo: '/framekit/templates/social-card/common/logo.svg'
+    logo: '/framekit/templates/social-card/logo.svg'
   },
   variants: {
     moon: {
-      hero: '/framekit/templates/social-card/moon/hero.webp'
+      hero: '/framekit/templates/social-card/hero.moon.webp'
     }
+  },
+  files: {
+    'assets/logo.svg': '/framekit/templates/social-card/logo.svg',
+    'assets/hero.moon.webp': '/framekit/templates/social-card/hero.moon.webp'
   }
 }
 ```
+
+Files in the deprecated `assets/common/` and `assets/<variant>/` layout are still copied with their folder, for example `/framekit/templates/social-card/common/logo.svg`, until you run `framekit migrate-assets`.
 
 Public files outside those template asset directories are not added to the manifest. They remain application files and can be referenced with a supported root-relative URL such as `/assets/logos/brand.svg`. See [template assets](/en/users/concepts/templates/assets) for discovery and naming rules.
 

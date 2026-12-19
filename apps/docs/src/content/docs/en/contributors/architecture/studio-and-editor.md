@@ -40,7 +40,13 @@ uses the core resolver and validator to produce render data, then composes:
 - variant selection and field controls;
 - a `TemplateCanvas` that calls the template's `render` function with resolved
   data, assets, variant, width, and height;
-- browser-local Editor state keyed by `framekit:<slug>:v2`; and
+- browser-local Editor state keyed by `framekit:<slug>:v2`. Session image
+  uploads are stored there as data URLs; if storage is full, they are dropped
+  from storage and kept in memory;
+- image field controls built from `resolveImageValue`, which reports the
+  value's source and file path. In development they add `variant` and
+  `default` file targets that post to `/framekit/assets`; a target is disabled
+  when a code value would still win in the selected variant; and
 - metadata, download, and copy actions.
 
 The canvas is a local editing preview. It is not the source of the PNG export.

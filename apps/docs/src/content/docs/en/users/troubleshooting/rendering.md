@@ -73,7 +73,7 @@ Do not edit generated output.
 
 **Symptom:** The template is found, but the request returns invalid template data.
 
-**Probable cause:** The field keys, required values, field types, limits, choices, colors, or image scope do not match the definition.
+**Probable cause:** The field keys, required values, field types, limits, choices, colors, or image values do not match the definition.
 
 **Check:** Compare `variant` and `data` with the [template reference](/en/users/reference/template). If the response includes `fields`, use those field names to locate the invalid values.
 

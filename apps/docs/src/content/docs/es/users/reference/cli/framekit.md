@@ -13,6 +13,7 @@ framekit check
 framekit dev
 framekit build
 framekit start
+framekit migrate-assets
 framekit browser install [--with-deps]
 ```
 
@@ -37,6 +38,8 @@ pnpm framekit generate
 ## `framekit check`
 
 Ejecuta `generate` primero y después valida cada definición de plantilla descubierta y cada variante de contenido declarada. Usa un verificador temporal en `.framekit/`, elimina ese directorio temporal después de la comprobación e informa de errores de validación estructurados. Las plantillas con `renderMode: 'static'` también se renderizan en el servidor para cada variante, sin navegador; un error al renderizar se informa como `static render failed`. No es una comprobación de tipos de TypeScript ni genera archivos PNG.
+
+También comprueba los recursos de imagen. Una referencia de imagen `./` que no empieza por `./assets/` o que nombra un archivo inexistente es un error. Las advertencias, con el prefijo `advertencia:`, informan de la estructura obsoleta `assets/common/` y `assets/<variant>/`, el `scope` obsoleto en campos de imagen, los archivos que no coinciden con ningún campo de imagen (con una clave sugerida), los archivos de un campo que no es de imagen o de una variante desconocida, los archivos de variante ignorados por `scope: 'common'`, los archivos no referenciados fuera de la convención `<key>.<ext>` o `<key>.<variant>.<ext>` y los valores del código que reemplazan un archivo. Las advertencias no hacen fallar la comprobación. Los mensajes se imprimen en español con el prefijo de la ruta de la plantilla.
 
 ```bash
 pnpm framekit check
@@ -69,6 +72,14 @@ pnpm framekit start
 ```
 
 El servidor standalone iniciado hereda su entorno. Next.js lee `HOSTNAME` y `PORT` en producción; `start` no asigna `FRAMEKIT_HOST` ni `HOST` a `HOSTNAME`.
+
+## `framekit migrate-assets`
+
+Mueve los recursos de plantilla de la estructura obsoleta a la estructura plana: `assets/common/<key>.<ext>` pasa a ser `assets/<key>.<ext>`, y `assets/<variant>/<key>.<ext>` pasa a ser `assets/<key>.<variant>.<ext>`. Imprime cada movimiento y elimina las carpetas que quedan vacías. Si algún destino ya existe, informa de los conflictos y no mueve nada. Después, ejecuta `framekit check` para revisar `scope` y los conflictos de valores.
+
+```bash
+pnpm framekit migrate-assets
+```
 
 ## `framekit browser install`
 

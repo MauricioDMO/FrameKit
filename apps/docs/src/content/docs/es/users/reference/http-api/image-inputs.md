@@ -20,7 +20,13 @@ válidos devuelven `422 invalid_template_data`; la respuesta puede incluir
 detalles seguros en `fields`.
 
 Solo los campos de imagen aceptan las fuentes de imagen descritas a
-continuación. El valor de un campo de imagen debe ser una cadena no vacía.
+continuación. El valor de un campo de imagen debe ser una cadena. Un valor
+enviado en `data` es una edición, así que tiene prioridad sobre el `content`,
+los archivos de recursos y el `defaultValue` de la plantilla para ese campo.
+Una cadena vacía `""` quita la imagen de forma explícita: un campo de imagen
+opcional se renderiza sin ella y un campo de imagen obligatorio falla la
+validación con `422 invalid_template_data`. Omite la clave para conservar la
+imagen de la plantilla.
 
 ## Fuentes de imagen
 

@@ -74,6 +74,8 @@ At render time, values are applied in this order:
 2. values from `content[variant]`; then
 3. user edits.
 
+Image fields also use template asset files. The image order is edit, `content[variant][key]`, `assets/<key>.<variant>.<ext>`, `defaultValue`, `assets/<key>.<ext>`, and then `''`; see [Assets](#assets).
+
 String fields without a default begin as `''`, booleans without a default begin as `false`, and number fields require a finite numeric default. Values supplied by content or edits must already match the field's runtime type.
 
 Use the public helpers when resolving data programmatically:
@@ -97,7 +99,7 @@ The definition property is named `fields`; the public builder namespace is singu
 
 ### Shared string fields
 
-Text, color, and image fields accept `label`, optional `placeholder`, optional string `defaultValue`, and optional `required`. They are required by default. `required: false` allows an empty string. A required empty value is checked after trimming.
+Text, color, and image fields accept `label`, optional string `defaultValue`, and optional `required`. Text and color fields also accept an optional `placeholder`; image fields do not. They are required by default. `required: false` allows an empty string. A required empty value is checked after trimming.
 
 ### `text`
 
@@ -163,23 +165,40 @@ field.color({ label: 'Background color', defaultValue: '#173d31' })
 
 ### `image`
 
-`field.image` adds `scope: 'common' | 'variant'`, defaulting to `variant`. The value is a browser URL string after asset resolution. A variant-scoped field uses a matching variant asset before a matching common asset. A common-scoped field uses the matching common asset.
+`field.image` accepts `label`, `defaultValue`, and `required`. Passing `placeholder` is a TypeScript error. The value is a browser URL string after resolution. `defaultValue` and `content` values may be:
+
+- a template-relative file such as `./assets/logo.svg`, which must start with `./assets/` and exist;
+- a root-relative public path such as `/assets/logos/brand.svg`; or
+- a remote URL. The render API fetches it only when its host is listed in `FRAMEKIT_ALLOWED_IMAGE_HOSTS`.
 
 ```tsx
 field.image({ label: 'Hero image' })
-field.image({ label: 'Background', scope: 'common' })
+field.image({ label: 'Logo', defaultValue: './assets/logo.svg' })
 ```
+
+`scope: 'common' | 'variant'` is deprecated. It is still honored, and `scope: 'common'` ignores variant files, but `framekit check` warns. Name the file instead.
 
 ## Assets
 
-Template-local images are direct files in `assets/common` or `assets/<variant>` beside `template.tsx`. Supported extensions are `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg`, and `.webp`. Asset directories cannot contain subdirectories. Asset names must match `[A-Za-z0-9][A-Za-z0-9._-]*`, and the basename becomes the manifest key. Public files are not scanned and may be referenced with root-relative values such as `/assets/logos/brand.svg`.
+Template-local images are direct files in `assets/` beside `template.tsx`. Supported extensions are `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg`, and `.webp`. Asset names must match `[A-Za-z0-9][A-Za-z0-9._-]*`. For a field key without a dot:
+
+- `assets/<key>.<ext>` is equivalent to the field's `defaultValue` and applies to every variant;
+- `assets/<key>.<variant>.<ext>` is equivalent to `content.<variant>.<key>`. The variant name matches `[A-Za-z0-9][A-Za-z0-9_-]*`.
+
+A code value wins over a file in the same position. Files referenced from code with `./assets/<file>` may use any valid name. Generated public URLs have the form `/framekit/templates/<slug>/<file>`. Public files are not scanned and may be referenced with root-relative values such as `/assets/logos/brand.svg`.
+
+The deprecated `assets/common/<key>.<ext>` and `assets/<variant>/<key>.<ext>` layout is still read. Move it with `framekit migrate-assets`.
 
 The public `TemplateAssetManifest` shape is:
 
 ```ts
 interface TemplateAssetManifest {
+  /** Default files by field key. */
   common: Record<string, string>
+  /** Variant files by variant and field key. */
   variants: Record<string, Record<string, string>>
+  /** Every template asset file by template-relative path, such as `assets/hero.en.webp`. */
+  files?: Record<string, string>
 }
 ```
 
@@ -188,7 +207,7 @@ interface TemplateAssetManifest {
 `render` receives `TemplateRenderProps` containing only:
 
 - `data`, inferred from the declared fields;
-- `assets`, the generated common and variant manifest;
+- `assets`, the generated manifest. It is deprecated: image fields in `data` already hold the URL resolved for the selected variant;
 - `variant`, one of the content keys;
 - `width`, the definition width; and
 - `height`, the definition height.
@@ -306,4 +325,4 @@ The CLI check validates every discovered template and every content variant:
 pnpm framekit check
 ```
 
-It generates first, resolves each variant with no edits, and validates the resolved data. For templates with `renderMode: 'static'`, it also renders each variant on the server and reports `static render failed` with the error message when rendering throws. `pnpm framekit dev`, `pnpm framekit check`, and `pnpm framekit build` generate automatically. `pnpm framekit start` reads existing build output and does not generate.
+It generates first, resolves each variant with no edits, and validates the resolved data. For templates with `renderMode: 'static'`, it also renders each variant on the server and reports `static render failed` with the error message when rendering throws. The check also reports image asset diagnostics. It fails when a `./` image reference does not start with `./assets/` or names a missing file. It warns about the deprecated asset layout, deprecated `scope`, files that match no image field, files for a non-image field or an unknown variant, variant files ignored by `scope: 'common'`, unreferenced files outside the naming convention, and code values that override a file. `pnpm framekit dev`, `pnpm framekit check`, and `pnpm framekit build` generate automatically. `pnpm framekit start` reads existing build output and does not generate.

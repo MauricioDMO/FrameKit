@@ -106,7 +106,7 @@ A template is a React definition discovered under `src/templates/`. This walkthr
 - `fields` declares editable data and validation rules.
 - `content` contains the values for each variant.
 - `variants.default` selects the initial content key.
-- `render({ data, assets, variant, width, height })` returns the React output.
+- `render({ data, variant, width, height })` returns the React output. Image fields arrive in `data` as resolved URLs.
 - `width` and `height` define the export dimensions.
 
 The directory name becomes part of the template slug. Variant keys such as `default`, `en`, or `es` belong to the template; FrameKit does not reserve them as language metadata.

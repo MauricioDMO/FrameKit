@@ -111,11 +111,23 @@ The template preview starts fitted to its available area and recalculates that f
 
 Custom zoom is bounded between 10% and 400%. The brand catalog has its own scrollable preview and does not use the template editor's field canvas controls.
 
-## Image uploads in development
+## Image fields
 
-Image uploads are enabled by the FrameKit development server for image fields. The upload control sends `POST /framekit/assets`, an endpoint exclusive to that server and available only while `pnpm framekit dev` is running or its generated-project equivalent `pnpm dev` is running. It is not available from an arbitrary `pnpm dev` or `next dev` command that does not run FrameKit. The upload control is not rendered by the editor in production. Select a PNG, JPEG, WebP, or GIF file from an image field.
+An image field shows a preview of the current image and its **Source**: Session, Variant content, Variant file, Default value, Default file, or No image. When the image comes from a file or from code, Studio also shows its location, such as `assets/hero.en.webp`, `content.en.hero`, or `fields.hero.defaultValue`. The sources follow the image [resolution order](/en/users/concepts/templates/assets#resolution-order).
 
-The field scope determines the destination: a `variant` field uses the selected variant directory, while a `common` field uses `assets/common`. The development server validates the image, accepts files up to 8 MB, replaces the matching field asset, regenerates the manifest, and reloads Studio. Uploads require a same-origin request; open mode needs no session, while authenticated mode requires a valid same-origin Studio session. See [use image assets](/en/users/guides/use-image-assets) for the source layout and scope rules.
+The control offers these actions:
+
+- **Upload** with the button or by dragging and dropping a PNG, JPEG, WebP, or GIF file up to 8 MB;
+- **URL** to use an image URL;
+- **Remove** to set an explicit empty value for the session;
+- **Restore** to drop the session edit and return to the template's value.
+
+An upload is a session image: it stays only in this browser, stored with the editor's other edits in local storage. If browser storage is full, the image data is kept only in memory. A session image is used for PNG export. In development, a session image also shows **Save to the template**:
+
+- **Variant** writes `assets/<key>.<variant>.<ext>` for the selected variant.
+- **Default** writes `assets/<key>.<ext>` for every variant.
+
+The file destinations exist only in development, through the FrameKit development server's `POST /framekit/assets` endpoint. It is available only while `pnpm framekit dev` is running or its generated-project equivalent `pnpm dev` is running, not from an arbitrary `pnpm dev` or `next dev` command that does not run FrameKit. The development server validates the image, replaces any file for the same slot (including files in the deprecated `assets/common/` or `assets/<variant>/` layout), regenerates the manifest, and reloads Studio, which then confirms the save with a toast. A file destination is disabled with a "*source* takes precedence" note when a code value, such as `content.en.hero`, would still win in the selected variant. Uploads require a same-origin request; open mode needs no session, while authenticated mode requires a valid same-origin Studio session. See [use image assets](/en/users/guides/use-image-assets) for the file layout.
 
 ## Server-backed PNG output
 

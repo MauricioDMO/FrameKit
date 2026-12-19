@@ -46,11 +46,11 @@ See [Create your first template](/en/users/getting-started/first-template) and t
 
 **Symptom:** An image field cannot display an asset, or Studio still shows an earlier file.
 
-**Probable cause:** The file is outside the discovered asset directories, has an unsupported filename or extension, is nested in a subdirectory, or generated output was not refreshed.
+**Probable cause:** The file is not directly in `assets/`, its name does not match an image field key or a declared variant, it has an unsupported filename or extension, a code value in `content` or `defaultValue` takes precedence over it, or generated output was not refreshed.
 
-**Check:** Keep shared files in `assets/common` and variant files in `assets/<variant>`. Asset filenames must start with a letter or number and may contain letters, numbers, `.`, `_`, or `-`; supported discovered image extensions are `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg`, and `.webp`.
+**Check:** Run `pnpm framekit check` and read its `advertencia:` lines for the template. Name the file `assets/<key>.<ext>` for every variant or `assets/<key>.<variant>.<ext>` for one variant, or reference it from code with `./assets/<file>`. Asset filenames must start with a letter or number and may contain letters, numbers, `.`, `_`, or `-`; supported discovered image extensions are `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg`, and `.webp`. In Studio, the image field's **Source** shows which value is in use.
 
-**Fix:** Move or rename the source file, then run:
+**Fix:** Move or rename the source file, or remove the code value that overrides it, then run:
 
 ```bash
 pnpm framekit generate
@@ -62,8 +62,26 @@ Do not edit `src/generated/framekit/` or `public/framekit/`. See [Use image asse
 
 **Symptom:** Generation reports duplicate assets or says that assets cannot have subfolders.
 
-**Probable cause:** Two image files in one asset directory have the same filename stem, or an asset was placed in a nested directory.
+**Probable cause:** Two image files fill the same slot, such as `hero.png` and `hero.webp`, or `hero.en.png` and `assets/en/hero.webp` in the deprecated layout; or an asset was placed in a nested directory.
 
-**Check:** Compare filenames after removing their extensions and list the contents of each `common` or variant directory.
+**Check:** Compare filenames after removing their extensions. Generation names both conflicting files.
 
-**Fix:** Keep one file per asset key directly inside `assets/common` or `assets/<variant>`, rename duplicate stems, and run `pnpm framekit generate` again.
+**Fix:** Keep one file per slot directly inside `assets/`, delete or rename the duplicate, and run `pnpm framekit generate` again.
+
+## `framekit check` reports image asset errors or warnings
+
+**Symptom:** `pnpm framekit check` prints lines such as `src/templates/social-card/template.tsx: fields.logo.defaultValue: './assets/logo.svg' no existe` or `... advertencia: assets/common/logo.svg usa la estructura obsoleta`.
+
+**Probable cause:** An image value references a missing file or a path outside `./assets/`, or the template still uses the deprecated asset layout, deprecated `scope`, a misnamed file, or both a code value and a file for the same image.
+
+**Check:** Read the template path and the field, file, or code location in each line. Errors fail the check; lines with `advertencia:` are warnings.
+
+**Fix:**
+
+- For a missing reference, add the file or correct the `./assets/<file>` path.
+- For the deprecated layout, run `pnpm framekit migrate-assets`.
+- For `scope`, remove it and name the file `<key>.<ext>` or `<key>.<variant>.<ext>`.
+- For a file that matches no image field, rename it after the suggested field key or reference it from code.
+- For a conflict such as `content.en.hero y assets/hero.en.webp definen la misma imagen`, delete the code value to use the file, or delete the file.
+
+See [Template assets](/en/users/concepts/templates/assets) and the [1.1 to 2.0 migration guide](/en/users/migrations/v11-to-v20).

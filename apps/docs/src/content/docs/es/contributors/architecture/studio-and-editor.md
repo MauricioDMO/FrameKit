@@ -28,7 +28,8 @@ solo `StudioUser { id, username, role }` al cliente.
 
 - selección de variantes y controles de campos;
 - un `TemplateCanvas` que llama a la función `render` de la plantilla con los datos resueltos, los assets, la variante, el ancho y el alto;
-- estado de Editor local del navegador con la clave `framekit:<slug>:v2`; y
+- estado de Editor local del navegador con la clave `framekit:<slug>:v2`. Las imágenes subidas a la sesión se guardan ahí como data URLs; si el almacenamiento está lleno, se quitan del almacenamiento y se conservan en memoria;
+- controles de campos de imagen construidos con `resolveImageValue`, que informa el origen del valor y la ruta del archivo. Durante el desarrollo añaden los destinos de archivo `variant` y `default`, que envían a `/framekit/assets`; un destino se desactiva cuando un valor en el código seguiría ganando en la variante seleccionada; y
 - acciones de metadatos, descarga y copia.
 
 El canvas es una vista previa de edición local. No es la fuente de la exportación PNG. Las acciones de descarga y copia envían mediante POST el slug de la plantilla actual, la variante y las ediciones a `/api/framekit/images/render`. Los errores estructurados de validación del servidor se asignan de nuevo a los campos correspondientes del Editor.

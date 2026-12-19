@@ -115,13 +115,14 @@ cuando está declarado, la `variant` seleccionada, `fields`, `dataSchema` y
 | --- | --- |
 | `key`, `kind`, `label`, `placeholder` | La clave del campo, su tipo (`text`, `color`, `number`, `choice`, `boolean` o `image`) y sus etiquetas. |
 | `required` | Si el valor resuelto no puede quedar vacío. Los campos de texto, color e imagen son obligatorios salvo que declaren `required: false`. Los campos numéricos y de elección siempre tienen un valor predeterminado y los booleanos usan `false` por defecto, por lo que nunca son obligatorios. |
-| `inputRequired` | Si quien llama debe enviar el campo: es obligatorio y sigue vacío tras el valor predeterminado del campo, el contenido de la variante y cualquier recurso incluido. |
-| `hasDefault`, `defaultValue` | Si el campo declara un valor predeterminado y cuál es. |
+| `inputRequired` | Si quien llama debe enviar el campo: es obligatorio y sigue vacío tras el contenido de la variante, el valor predeterminado del campo y cualquier archivo de recursos de la plantilla. |
+| `hasDefault`, `defaultValue` | Si el campo declara un valor predeterminado y cuál es. Un valor predeterminado de imagen que apunta a un archivo de la plantilla, como `./assets/logo.svg`, se devuelve como su URL pública. |
 | `value` | El valor efectivo que se usa en esta variante cuando se omite el campo. |
 | `minLength`, `maxLength` | Límites de longitud del texto. |
 | `min`, `max`, `step` | Límites numéricos. `step` es `1` por defecto. |
 | `options` | Opciones de elección como `{ value, label }`. |
-| `scope` | Ámbito del campo de imagen, `common` o `variant`. |
+| `source` | En los campos de imagen, de dónde procede `value` cuando se omite el campo: `content`, `variant-asset`, `default`, `default-asset` o `none`. |
+| `scope` | Ámbito obsoleto del campo de imagen, `common` o `variant`. Solo aparece cuando la plantilla lo declara. |
 
 `dataSchema` es un objeto JSON Schema para `data` con
 `additionalProperties: false`; su lista `required` contiene los campos con
@@ -143,8 +144,11 @@ sin descargar imágenes remotas. Solo lectura.
 | `variant` | cadena, opcional | Clave de la variante. Por defecto, la variante predeterminada de la plantilla. |
 | `data` | objeto, opcional | Valores de campos por clave. Los valores son cadenas, números o booleanos. |
 
-Unos datos válidos devuelven los datos completamente resueltos. Las data URLs se
-abrevian para que el resultado no repita los bytes de la imagen:
+Unos datos válidos devuelven los datos completamente resueltos y, en
+`imageSources`, de dónde procede el valor de cada campo de imagen: `edit` (los
+`data` de la solicitud), `content`, `variant-asset`, `default`, `default-asset`
+o `none`. Las data URLs se abrevian para que el resultado no repita los bytes de
+la imagen:
 
 ```json
 {
@@ -152,10 +156,18 @@ abrevian para que el resultado no repita los bytes de la imagen:
   "variant": "en",
   "data": {
     "title": "Launch day",
-    "photo": "data:image/png;base64,… (18320 base64 characters)"
+    "photo": "data:image/png;base64,… (18320 base64 characters)",
+    "logo": "/framekit/templates/social-card/logo.svg"
+  },
+  "imageSources": {
+    "photo": "edit",
+    "logo": "default-asset"
   }
 }
 ```
+
+Una cadena vacía `""` en un campo de imagen quita la imagen de forma explícita;
+en ese caso, un campo de imagen obligatorio falla la validación.
 
 Unos datos no válidos devuelven un código por campo:
 

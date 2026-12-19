@@ -21,6 +21,6 @@ Una plantilla de FrameKit es una función de renderizado React definida en códi
 
 - [Crear una plantilla](/es/users/guides/create-template) — escribe una definición completa en línea.
 - [Separar una definición de plantilla](/es/users/guides/split-template-definition) — separa los datos de la definición de un componente React más complejo.
-- [Usar recursos de imagen](/es/users/guides/use-image-assets) — añade imágenes comunes, de variante y públicas.
+- [Usar recursos de imagen](/es/users/guides/use-image-assets) — añade imágenes predeterminadas, de variante, referenciadas y públicas.
 
 Para consultar el contrato completo independiente de la versión y el comportamiento de validación, consulta la [referencia de plantillas](/es/users/reference/template).

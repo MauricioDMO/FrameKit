@@ -46,11 +46,11 @@ Consulta [Crea tu primera plantilla](/es/users/getting-started/first-template) y
 
 **Síntoma:** Un campo de imagen no puede mostrar un recurso, o Studio sigue mostrando un archivo anterior.
 
-**Causa probable:** El archivo está fuera de los directorios de recursos descubiertos, tiene un nombre de archivo o una extensión no compatibles, su nombre base no coincide con la clave del campo o está en un ámbito o variante que no corresponde, está anidado en un subdirectorio o no se ha actualizado la salida generada.
+**Causa probable:** El archivo no está directamente en `assets/`, su nombre no coincide con una clave de campo de imagen o con una variante declarada, tiene un nombre de archivo o una extensión no compatibles, un valor en el código de `content` o `defaultValue` tiene prioridad sobre él o no se ha actualizado la salida generada.
 
-**Comprobación:** Conserva los archivos compartidos directamente en `assets/common` y los archivos de variante directamente en `assets/<variant>`. Los nombres de los directorios de variante deben comenzar por una letra o un número y pueden contener letras, números, `_` o `-`. Los nombres de archivo de los recursos deben comenzar por una letra o un número y pueden contener letras, números, `.`, `_` o `-`; las extensiones de imagen descubiertas compatibles son `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg` y `.webp`, sin distinguir mayúsculas y minúsculas.
+**Comprobación:** Ejecuta `pnpm framekit check` y lee sus líneas `advertencia:` de la plantilla. Nombra el archivo `assets/<key>.<ext>` para todas las variantes o `assets/<key>.<variant>.<ext>` para una variante, o haz referencia a él desde el código con `./assets/<file>`. Los nombres de variante deben comenzar por una letra o un número y pueden contener letras, números, `_` o `-`. Los nombres de archivo de los recursos deben comenzar por una letra o un número y pueden contener letras, números, `.`, `_` o `-`; las extensiones de imagen descubiertas compatibles son `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg` y `.webp`, sin distinguir mayúsculas y minúsculas. En Studio, el **Origen** del campo de imagen muestra qué valor se está usando.
 
-**Solución:** Mueve o cambia el nombre del archivo de origen y ejecuta:
+**Solución:** Mueve o cambia el nombre del archivo de origen, o elimina el valor del código que lo reemplaza, y ejecuta:
 
 ```bash
 pnpm framekit generate
@@ -62,8 +62,26 @@ No edites `src/generated/framekit/` ni `public/framekit/`. Consulta [Usar recurs
 
 **Síntoma:** La generación informa de recursos duplicados o indica que los recursos no pueden tener subdirectorios.
 
-**Causa probable:** Dos archivos de imagen de un directorio de recursos tienen el mismo nombre base o un recurso se colocó en un directorio anidado.
+**Causa probable:** Dos archivos de imagen ocupan el mismo hueco, como `hero.png` y `hero.webp`, o `hero.en.png` y `assets/en/hero.webp` en la estructura obsoleta; o un recurso se colocó en un directorio anidado.
 
-**Comprobación:** Compara los nombres de archivo después de quitar sus extensiones y enumera el contenido de cada directorio `common` o de variante.
+**Comprobación:** Compara los nombres de archivo después de quitar sus extensiones. La generación nombra los dos archivos en conflicto.
 
-**Solución:** Conserva un archivo por clave de recurso directamente dentro de `assets/common` o `assets/<variant>`, cambia los nombres base duplicados y vuelve a ejecutar `pnpm framekit generate`.
+**Solución:** Conserva un archivo por hueco directamente dentro de `assets/`, elimina o cambia el nombre del duplicado y vuelve a ejecutar `pnpm framekit generate`.
+
+## `framekit check` informa errores o advertencias de recursos de imagen
+
+**Síntoma:** `pnpm framekit check` imprime líneas como `src/templates/social-card/template.tsx: fields.logo.defaultValue: './assets/logo.svg' no existe` o `... advertencia: assets/common/logo.svg usa la estructura obsoleta`.
+
+**Causa probable:** Un valor de imagen hace referencia a un archivo que no existe o a una ruta fuera de `./assets/`, o la plantilla todavía usa la estructura de recursos obsoleta, el `scope` obsoleto, un archivo mal nombrado o un valor en el código y un archivo para la misma imagen.
+
+**Comprobación:** Lee la ruta de la plantilla y el campo, archivo o ubicación en el código de cada línea. Los errores hacen fallar la comprobación; las líneas con `advertencia:` son advertencias.
+
+**Solución:**
+
+- Para una referencia inexistente, añade el archivo o corrige la ruta `./assets/<file>`.
+- Para la estructura obsoleta, ejecuta `pnpm framekit migrate-assets`.
+- Para `scope`, elimínalo y nombra el archivo `<key>.<ext>` o `<key>.<variant>.<ext>`.
+- Para un archivo que no coincide con ningún campo de imagen, cámbiale el nombre según la clave de campo sugerida o haz referencia a él desde el código.
+- Para un conflicto como `content.en.hero y assets/hero.en.webp definen la misma imagen`, elimina el valor del código para usar el archivo, o elimina el archivo.
+
+Consulta [Recursos de plantilla](/es/users/concepts/templates/assets) y la [guía de migración de 1.1 a 2.0](/es/users/migrations/v11-to-v20).

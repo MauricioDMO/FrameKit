@@ -17,7 +17,7 @@ flowchart LR
   discovery --> registry["src/generated/framekit/templates.ts"]
   brandDiscovery --> brands["src/generated/framekit/brands.ts"]
   summaries --> registry
-  assetSource["template assets/common and assets/variant"] --> assetSync["remove and copy current assets"]
+  assetSource["template assets/ files (and deprecated common/ and variant/ folders)"] --> assetSync["remove and copy current assets"]
   assetSync --> publicAssets["public/framekit/templates/**"]
   registry --> studioClient["src/generated/framekit/studio-client.tsx"]
   registry --> renderClient["src/generated/framekit/render-client.tsx"]
@@ -31,7 +31,7 @@ flowchart LR
 1. Descubre directorios bajo `src/templates/` que contienen `template.tsx`, convierte sus segmentos de ruta en un slug separado por barras y ordena las plantillas descubiertas por slug.
 2. Ejecuta un módulo temporal de resumen con `tsx`, valida cada definición y registra los metadatos, las dimensiones, las variantes y el orden declarado de las claves de contenido (`content-key`).
 3. Escribe el registro `templates` con cargadores diferidos, el registro de marcas y las vinculaciones generadas de Studio y render.
-4. Descubre los assets de imagen, elimina el árbol anterior de `public/framekit/templates/`, copia los archivos actuales y registra las URL de assets generadas en cada entrada del registro.
+4. Descubre los assets de imagen, elimina el árbol anterior de `public/framekit/templates/`, copia los archivos actuales y registra las URL de assets generadas en cada entrada del registro: `common` para los archivos `<key>.<ext>`, `variants` para los archivos `<key>.<variant>.<ext>` y `files` para cada ruta relativa a la plantilla, como `assets/hero.en.webp`.
 
 Los directorios de marca con un `component.tsx` se registran cuando también proporcionan `preview.tsx` y un `README.md` descriptivo. El módulo de marca generado mantiene separados los metadatos y los cargadores diferidos de vistas previas del código fuente del componente mantenido.
 

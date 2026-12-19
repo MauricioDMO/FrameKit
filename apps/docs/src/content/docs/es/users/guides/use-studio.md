@@ -51,6 +51,10 @@ Usa la barra lateral para elegir:
 
 Selecciona una entrada de plantilla o de marca para abrir su ruta con slug. Las plantillas abren el editor. Las entradas de marca abren una vista previa y una descripción, no controles de plantilla editables.
 
+Para ir a una plantilla sin recorrer el árbol, pulsa `Ctrl+K` (`⌘K` en macOS) o elige **Buscar plantillas** en la barra lateral. Escribe parte del título o de la carpeta, muévete con las flechas y pulsa `Enter` para abrirla.
+
+Encima del árbol de plantillas, **Recientes** muestra las tres últimas plantillas que abriste en este navegador y **Fijadas** conserva las plantillas que fijes. Fija o desfija una plantilla con el botón de fijar a la derecha de su nombre en el árbol, o junto a una entrada reciente o fijada. `Ctrl+Alt+P` (`⌘⌥P` en macOS) fija o desfija la plantilla abierta, y también el resultado resaltado en la búsqueda. Ambas listas se guardan solo en el `localStorage` de este navegador.
+
 Si falta una entrada después de cambiar archivos de código fuente, ejecuta:
 
 ```bash
@@ -89,26 +93,28 @@ Studio conserva la variante seleccionada y las ediciones de cada plantilla en el
 
 Haz clic en el icono de restablecimiento junto al selector de variantes para eliminar las ediciones de la variante activa. Restablecer no cambia la variante seleccionada ni elimina las ediciones de otras variantes. Tampoco modifica `template.tsx`.
 
-## 6. Subir una imagen durante el desarrollo
+## 6. Cambiar una imagen
 
-Inicia el servidor de desarrollo de FrameKit y abre una plantilla con un campo de imagen:
+Un campo de imagen muestra una vista previa y su **Origen**, como Archivo de la variante con `assets/hero.en.webp` o Contenido de la variante con `content.en.hero`. Cambia la imagen con **Subir** (el botón, o arrastra y suelta un PNG, JPEG, WebP o GIF de hasta 8 MB) o con **URL**. **Quitar** establece un valor vacío explícito y **Restablecer** descarta tu edición de la sesión.
+
+Una imagen subida se queda primero solo en este navegador, junto con tus demás ediciones, y se usa para exportar el PNG. Durante el desarrollo, Studio ofrece después **Guardar en el template**; una notificación confirma el guardado cuando Studio se vuelve a cargar:
+
+- **Variante** escribe `assets/<key>.<variant>.<ext>` para la variante seleccionada.
+- **Por defecto** escribe `assets/<key>.<ext>` para todas las variantes.
+
+Para escribir archivos, inicia el servidor de desarrollo de FrameKit:
 
 ```bash
 pnpm framekit dev
 ```
 
-En un proyecto generado, `pnpm dev` es equivalente porque su script `dev` ejecuta `framekit dev`. El servidor de desarrollo de FrameKit gestiona las cargas mediante `POST /framekit/assets`; ese endpoint solo está disponible mientras se ejecuta `pnpm framekit dev` o su equivalente en un proyecto generado. No supongas que un comando `pnpm dev` arbitrario o un `next dev` simple lo proporciona. El control de carga se muestra solo para los campos de imagen durante el desarrollo. Selecciona un PNG, JPEG, WebP o GIF de hasta 8 MB.
+En un proyecto generado, `pnpm dev` es equivalente porque su script `dev` ejecuta `framekit dev`. El servidor de desarrollo de FrameKit gestiona las cargas de archivos mediante `POST /framekit/assets`; ese endpoint solo está disponible mientras se ejecuta `pnpm framekit dev` o su equivalente en un proyecto generado. No supongas que un comando `pnpm dev` arbitrario o un `next dev` simple lo proporciona.
 
-El scope del campo controla dónde se escribe el asset:
-
-- `variant` reemplaza el asset de la variante seleccionada;
-- `common` reemplaza el asset compartido en `assets/common`.
-
-Studio escribe el asset de origen, regenera el manifiesto y vuelve a cargar la
-página. Las cargas siempre requieren una solicitud del mismo origen. En el modo
+Studio reemplaza cualquier archivo del mismo hueco, regenera el manifiesto y vuelve a cargar la página. Si un valor en el código como `content.en.hero` seguiría ganando en la variante seleccionada, el destino de archivo se desactiva e indica que ese origen tiene prioridad; primero elimina ese valor de `template.tsx`.
+Las cargas de archivos siempre requieren una solicitud del mismo origen. En el modo
 abierto ese es el único requisito; con `FRAMEKIT_AUTH_ENABLED=true`, también se
-requiere una sesión activa de Studio del mismo origen. Studio en producción no
-expone este control de carga. Consulta [usar recursos de imagen](/es/users/guides/use-image-assets) antes de cambiar el layout de assets o el scope del campo.
+requiere una sesión activa de Studio del mismo origen.
+Consulta [usar recursos de imagen](/es/users/guides/use-image-assets) antes de cambiar la estructura de assets.
 
 ## 7. Descargar o copiar un PNG
 

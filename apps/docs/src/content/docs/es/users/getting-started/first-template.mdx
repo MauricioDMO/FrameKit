@@ -107,7 +107,7 @@ Una plantilla es una definición React descubierta bajo `src/templates/`. Este r
 - `fields` declara los datos editables y sus reglas de validación.
 - `content` contiene los valores de cada variante.
 - `variants.default` selecciona la clave de contenido inicial.
-- `render({ data, assets, variant, width, height })` devuelve la salida React.
+- `render({ data, variant, width, height })` devuelve la salida React. Los campos de imagen llegan en `data` como URL resueltas.
 - `width` y `height` definen las dimensiones de exportación.
 
 El nombre del directorio pasa a formar parte del slug de la plantilla. Las claves de variante como `default`, `en` o `es` pertenecen a la plantilla; FrameKit no las reserva como metadatos de idioma.

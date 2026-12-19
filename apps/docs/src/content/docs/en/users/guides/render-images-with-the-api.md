@@ -97,6 +97,8 @@ If a declared image field receives an HTTPS URL, add only its exact hostname to 
 
 Prefer root-relative project assets when the image is already part of the generated application. Neither public assets nor client bundles should contain the API token.
 
+An image value in `data` replaces the template's image for that request, including asset files. Omit the field to keep the template's image, or send an empty string `""` to remove it; a required image field then fails with `invalid_template_data`. See [image inputs](/en/users/reference/http-api/image-inputs).
+
 ## Render from a script or an agent
 
 Generated projects include the `fk-render` agent skill. Its script posts a render request and saves the PNG without extra dependencies:

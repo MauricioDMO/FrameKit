@@ -2,7 +2,7 @@
 title: Current contract migration
 description: Checklist for updating templates, generated output, persistence, access, and server-side export to the current FrameKit contract.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 Use this checklist for an existing project. It describes the contract implemented by the current package and generated template; it does not choose a release version.
@@ -12,7 +12,7 @@ Use this checklist for an existing project. It describes the contract implemente
 - Update each template to the canonical definition with `meta`, positive integer `width` and `height`, `fields`, `content`, `variants`, and `render`.
 - Ensure `meta.title` is non-empty. Optional metadata is limited to `description`, `marketingDescription`, and `tags`.
 - Make `variants.default` name a content entry. Keep `variants.labels` optional and keyed by existing content entries.
-- Keep content entries as field-value records. The selected `variant` and the resolved `data` are passed to `render` together with `assets`, `width`, and `height`.
+- Keep content entries as field-value records. The selected `variant` and the resolved `data` are passed to `render` together with `assets`, `width`, and `height`. `assets` is deprecated; read images from `data`.
 
 ```tsx
 import { defineTemplate, field } from '@mauriciodmo/framekit'
@@ -39,6 +39,17 @@ export default defineTemplate({
 - After changing definitions or content, regenerate the project registry and validate every content variant before building.
 
 See [template fields](/en/users/concepts/templates/fields) and [content and variants](/en/users/concepts/templates/content-and-variants) for the current field and resolution rules.
+
+## Image fields and assets
+
+- Place template images directly in `assets/`: `<key>.<ext>` for every variant and `<key>.<variant>.<ext>` for one variant. Run `framekit migrate-assets` to move files from the deprecated `assets/common/` and `assets/<variant>/` layout.
+- Remove `scope` and `placeholder` from `field.image`.
+- Read each image from `data.<key>` instead of the `assets` render prop.
+- Expect code values to win over files: edit, `content[variant][key]`, variant file, `defaultValue`, default file. Resolve every conflict warning from `framekit check`.
+- Reference other template files from `defaultValue` or `content` with `./assets/<file>`; the file must exist.
+- Make `framekit check` pass with no asset errors or deprecation warnings.
+
+See [template assets](/en/users/concepts/templates/assets) and the [1.1 to 2.0 migration guide](/en/users/migrations/v11-to-v20).
 
 ## Generated registry
 

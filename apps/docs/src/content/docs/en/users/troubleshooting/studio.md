@@ -54,11 +54,11 @@ pnpm framekit generate
 
 ## Image upload is unavailable or fails
 
-**Symptom:** The upload control is missing or an image upload reports an error.
+**Symptom:** The Variant or Default destination is missing or disabled, or an image upload reports an error.
 
-**Probable cause:** The selected field is not an image field, the FrameKit development server is not running, the session is not valid, or the file is unsupported or larger than 8 MB.
+**Probable cause:** Studio is running in production, where only Session is available; the FrameKit development server is not running; a code value such as `content.en.hero` takes precedence in the selected variant; the session is not valid; or the file is unsupported or larger than 8 MB.
 
-**Check:** Start the FrameKit development server, confirm the user is signed in, and check the file type and size.
+**Check:** Start the FrameKit development server, read the "takes precedence" note under a disabled destination, confirm the user is signed in, and check the file type and size.
 
 **Fix:** Run:
 
@@ -66,7 +66,7 @@ pnpm framekit generate
 pnpm framekit dev
 ```
 
-Use a PNG, JPEG, WebP, or GIF no larger than 8 MB. Fix the source asset or field scope and let Studio regenerate the project output. See [Use image assets](/en/users/guides/use-image-assets).
+Use a PNG, JPEG, WebP, or GIF no larger than 8 MB. Remove the code value that takes precedence, or save to Session, and let Studio regenerate the project output. See [Use image assets](/en/users/guides/use-image-assets).
 
 ## PNG download or copy fails
 

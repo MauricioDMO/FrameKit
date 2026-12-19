@@ -18,7 +18,11 @@ the selected variant. Invalid field data returns `422 invalid_template_data`;
 the response may include safe details in `fields`.
 
 Only image fields accept the image sources described below. An image field
-value must be a non-empty string.
+value must be a string. A value sent in `data` is an edit, so it takes
+precedence over the template's `content`, asset files, and `defaultValue` for
+that field. An empty string `""` explicitly removes the image: an optional
+image field renders without it, and a required image field fails validation
+with `422 invalid_template_data`. Omit the key to keep the template's image.
 
 ## Image sources
 

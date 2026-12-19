@@ -74,6 +74,8 @@ En el momento del renderizado, los valores se aplican en este orden:
 2. valores de `content[variant]`; después
 3. ediciones del usuario.
 
+Los campos de imagen también usan los archivos de recursos de la plantilla. El orden para imágenes es edición, `content[variant][key]`, `assets/<key>.<variant>.<ext>`, `defaultValue`, `assets/<key>.<ext>` y, por último, `''`; consulta [Recursos](#recursos).
+
 Los campos de cadena sin un valor predeterminado comienzan como `''`, los booleanos sin un valor predeterminado comienzan como `false` y los campos numéricos requieren un valor predeterminado numérico finito. Los valores proporcionados por el contenido o las ediciones ya deben coincidir con el tipo de tiempo de ejecución del campo.
 
 Usa las funciones auxiliares públicas al resolver datos mediante programación:
@@ -97,7 +99,7 @@ La propiedad de la definición se llama `fields`; el espacio de nombres público
 
 ### Campos de cadena compartidos
 
-Los campos de texto, color e imagen aceptan `label`, `placeholder` opcional, `defaultValue` de cadena opcional y `required` opcional. Son obligatorios de forma predeterminada. `required: false` permite una cadena vacía. Un valor obligatorio vacío se comprueba después de recortarlo.
+Los campos de texto, color e imagen aceptan `label`, `defaultValue` de cadena opcional y `required` opcional. Los campos de texto y color también aceptan `placeholder` opcional; los de imagen no. Son obligatorios de forma predeterminada. `required: false` permite una cadena vacía. Un valor obligatorio vacío se comprueba después de recortarlo.
 
 ### `text`
 
@@ -163,23 +165,40 @@ field.color({ label: 'Background color', defaultValue: '#173d31' })
 
 ### `image`
 
-`field.image` añade `scope: 'common' | 'variant'`, cuyo valor predeterminado es `variant`. El valor es una cadena de URL del navegador después de resolver los recursos. Un campo con ámbito de variante usa primero un recurso de variante coincidente y después un recurso común coincidente. Un campo con ámbito común usa el recurso común coincidente.
+`field.image` acepta `label`, `defaultValue` y `required`. Pasar `placeholder` es un error de TypeScript. El valor es una cadena de URL del navegador después de la resolución. Los valores de `defaultValue` y de `content` pueden ser:
+
+- un archivo relativo a la plantilla como `./assets/logo.svg`, que debe empezar por `./assets/` y existir;
+- una ruta pública relativa a la raíz como `/assets/logos/brand.svg`; o
+- una URL remota. La API de renderizado solo la descarga cuando su host figura en `FRAMEKIT_ALLOWED_IMAGE_HOSTS`.
 
 ```tsx
 field.image({ label: 'Hero image' })
-field.image({ label: 'Background', scope: 'common' })
+field.image({ label: 'Logo', defaultValue: './assets/logo.svg' })
 ```
+
+`scope: 'common' | 'variant'` está obsoleto. Se sigue respetando, y `scope: 'common'` ignora los archivos de variante, pero `framekit check` muestra una advertencia. En su lugar, nombra el archivo.
 
 ## Recursos
 
-Las imágenes locales de la plantilla son archivos directos en `assets/common` o `assets/<variant>` junto a `template.tsx`. Las extensiones compatibles son `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg` y `.webp`. Los directorios de recursos no pueden contener subdirectorios. Los nombres de recursos deben coincidir con `[A-Za-z0-9][A-Za-z0-9._-]*`, y el nombre base se convierte en la clave del manifiesto. Los archivos públicos no se escanean y pueden referenciarse con valores relativos a la raíz como `/assets/logos/brand.svg`.
+Las imágenes locales de la plantilla son archivos directos en `assets/` junto a `template.tsx`. Las extensiones compatibles son `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.svg` y `.webp`. Los nombres de recursos deben coincidir con `[A-Za-z0-9][A-Za-z0-9._-]*`. Para una clave de campo sin punto:
+
+- `assets/<key>.<ext>` equivale al `defaultValue` del campo y se aplica a todas las variantes;
+- `assets/<key>.<variant>.<ext>` equivale a `content.<variant>.<key>`. El nombre de la variante coincide con `[A-Za-z0-9][A-Za-z0-9_-]*`.
+
+Un valor en el código gana sobre un archivo en la misma posición. Los archivos referenciados desde el código con `./assets/<file>` pueden usar cualquier nombre válido. Las URL públicas generadas tienen la forma `/framekit/templates/<slug>/<file>`. Los archivos públicos no se escanean y pueden referenciarse con valores relativos a la raíz como `/assets/logos/brand.svg`.
+
+La estructura obsoleta `assets/common/<key>.<ext>` y `assets/<variant>/<key>.<ext>` se sigue leyendo. Muévela con `framekit migrate-assets`.
 
 La forma pública de `TemplateAssetManifest` es:
 
 ```ts
 interface TemplateAssetManifest {
+  /** Archivos predeterminados por clave de campo. */
   common: Record<string, string>
+  /** Archivos de variante por variante y clave de campo. */
   variants: Record<string, Record<string, string>>
+  /** Cada archivo de recursos de la plantilla por ruta relativa, como `assets/hero.en.webp`. */
+  files?: Record<string, string>
 }
 ```
 
@@ -188,7 +207,7 @@ interface TemplateAssetManifest {
 `render` recibe `TemplateRenderProps`, que contiene únicamente:
 
 - `data`, inferido a partir de los campos declarados;
-- `assets`, el manifiesto común y de variantes generado;
+- `assets`, el manifiesto generado. Está obsoleto: los campos de imagen de `data` ya contienen la URL resuelta para la variante seleccionada;
 - `variant`, una de las claves de contenido;
 - `width`, el ancho de la definición; y
 - `height`, el alto de la definición.
@@ -306,4 +325,4 @@ La comprobación de la CLI valida cada plantilla descubierta y cada variante de 
 pnpm framekit check
 ```
 
-Primero genera, resuelve cada variante sin ediciones y valida los datos resueltos. En las plantillas con `renderMode: 'static'`, además renderiza cada variante en el servidor e informa `static render failed` con el mensaje de error cuando el render falla. `pnpm framekit dev`, `pnpm framekit check` y `pnpm framekit build` generan automáticamente. `pnpm framekit start` lee los artefactos de compilación existentes y no genera.
+Primero genera, resuelve cada variante sin ediciones y valida los datos resueltos. En las plantillas con `renderMode: 'static'`, además renderiza cada variante en el servidor e informa `static render failed` con el mensaje de error cuando el render falla. La comprobación también informa diagnósticos de los recursos de imagen. Falla cuando una referencia de imagen `./` no empieza por `./assets/` o nombra un archivo que no existe. Advierte sobre la estructura de recursos obsoleta, el `scope` obsoleto, los archivos que no coinciden con ningún campo de imagen, los archivos de un campo que no es de imagen o de una variante desconocida, los archivos de variante ignorados por `scope: 'common'`, los archivos no referenciados fuera de la convención de nombres y los valores del código que reemplazan un archivo. `pnpm framekit dev`, `pnpm framekit check` y `pnpm framekit build` generan automáticamente. `pnpm framekit start` lee los artefactos de compilación existentes y no genera.

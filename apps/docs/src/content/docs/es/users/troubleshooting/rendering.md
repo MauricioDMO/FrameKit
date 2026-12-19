@@ -73,7 +73,7 @@ No edites el resultado generado.
 
 **Síntoma:** Se encuentra la plantilla, pero la solicitud devuelve datos de plantilla no válidos.
 
-**Causa probable:** Las claves de los campos, los valores obligatorios, los tipos de campo, los límites, las opciones, los colores o el ámbito de la imagen no coinciden con la definición.
+**Causa probable:** Las claves de los campos, los valores obligatorios, los tipos de campo, los límites, las opciones, los colores o los valores de imagen no coinciden con la definición.
 
 **Comprobación:** Compara `variant` y `data` con la [referencia de plantillas](/es/users/reference/template). Si la respuesta incluye `fields`, usa esos nombres de campo para localizar los valores no válidos.
 

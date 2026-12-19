@@ -54,11 +54,11 @@ pnpm framekit generate
 
 ## La carga de imágenes no está disponible o falla
 
-**Síntoma:** Falta el control de carga o una carga de imagen muestra un error.
+**Síntoma:** Falta el destino Variante o Default, está desactivado, o una carga de imagen muestra un error.
 
-**Causa probable:** El campo seleccionado no es un campo de imagen, el servidor de desarrollo de FrameKit no está en ejecución, la sesión no es válida o el archivo no es compatible o supera los 8 MB.
+**Causa probable:** Studio se ejecuta en producción, donde solo está disponible Sesión; el servidor de desarrollo de FrameKit no está en ejecución; un valor en el código como `content.en.hero` tiene prioridad en la variante seleccionada; la sesión no es válida; o el archivo no es compatible o supera los 8 MB.
 
-**Comprobación:** Inicia el servidor de desarrollo de FrameKit, confirma que el usuario tiene la sesión iniciada y comprueba el tipo y el tamaño del archivo.
+**Comprobación:** Inicia el servidor de desarrollo de FrameKit, lee la nota "tiene prioridad" bajo un destino desactivado, confirma que el usuario tiene la sesión iniciada y comprueba el tipo y el tamaño del archivo.
 
 **Solución:** Ejecuta:
 
@@ -66,7 +66,7 @@ pnpm framekit generate
 pnpm framekit dev
 ```
 
-Usa un PNG, JPEG, WebP o GIF de 8 MB como máximo. Corrige el recurso de origen o el scope del campo y deja que Studio vuelva a generar la salida del proyecto. Consulta [Usar recursos de imagen](/es/users/guides/use-image-assets).
+Usa un PNG, JPEG, WebP o GIF de 8 MB como máximo. Elimina el valor del código que tiene prioridad, o guarda en Sesión, y deja que Studio vuelva a generar la salida del proyecto. Consulta [Usar recursos de imagen](/es/users/guides/use-image-assets).
 
 ## Falla la descarga o copia del PNG
 

@@ -111,13 +111,14 @@ Each entry in `fields` has:
 | --- | --- |
 | `key`, `kind`, `label`, `placeholder` | The field key, its kind (`text`, `color`, `number`, `choice`, `boolean`, or `image`), and its labels. |
 | `required` | Whether the resolved value must be non-empty. Text, color, and image fields are required unless they declare `required: false`. Number and choice fields always have a default, and boolean fields default to `false`, so they are never required. |
-| `inputRequired` | Whether the caller must send the field: it is required and still empty after the field default, the variant content, and any bundled asset. |
-| `hasDefault`, `defaultValue` | Whether the field declares a default and its value. |
+| `inputRequired` | Whether the caller must send the field: it is required and still empty after the variant content, the field default, and any template asset file. |
+| `hasDefault`, `defaultValue` | Whether the field declares a default and its value. An image default that points at a template file, such as `./assets/logo.svg`, is returned as its public URL. |
 | `value` | The effective value used for this variant when the field is omitted. |
 | `minLength`, `maxLength` | Text length limits. |
 | `min`, `max`, `step` | Number limits. `step` defaults to `1`. |
 | `options` | Choice options as `{ value, label }`. |
-| `scope` | Image field scope, `common` or `variant`. |
+| `source` | For image fields, where `value` comes from when the field is omitted: `content`, `variant-asset`, `default`, `default-asset`, or `none`. |
+| `scope` | Deprecated image field scope, `common` or `variant`. Present only when the template declares it. |
 
 `dataSchema` is a JSON Schema object for `data` with
 `additionalProperties: false`; its `required` list contains the fields with
@@ -138,8 +139,10 @@ downloading remote images. Read-only.
 | `variant` | string, optional | Variant key. Defaults to the template's default variant. |
 | `data` | object, optional | Field values keyed by field key. Values are strings, numbers, or booleans. |
 
-A valid payload returns the fully resolved data. Data URLs are abbreviated so
-the result does not echo image bytes:
+A valid payload returns the fully resolved data and, in `imageSources`, where
+each image field's value comes from: `edit` (the request `data`), `content`,
+`variant-asset`, `default`, `default-asset`, or `none`. Data URLs are
+abbreviated so the result does not echo image bytes:
 
 ```json
 {
@@ -147,10 +150,18 @@ the result does not echo image bytes:
   "variant": "en",
   "data": {
     "title": "Launch day",
-    "photo": "data:image/png;base64,… (18320 base64 characters)"
+    "photo": "data:image/png;base64,… (18320 base64 characters)",
+    "logo": "/framekit/templates/social-card/logo.svg"
+  },
+  "imageSources": {
+    "photo": "edit",
+    "logo": "default-asset"
   }
 }
 ```
+
+An empty string `""` for an image field explicitly removes the image; a
+required image field then fails validation.
 
 An invalid payload returns a code per field:
 

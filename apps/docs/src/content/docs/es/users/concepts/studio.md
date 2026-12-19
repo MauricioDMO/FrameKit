@@ -114,11 +114,23 @@ La vista previa de plantilla comienza ajustada a su área disponible y vuelve a 
 
 El zoom personalizado está limitado entre el 10 % y el 400 %. El catálogo de marca tiene su propia vista previa desplazable y no usa los controles de lienzo de campos del editor de plantillas.
 
-## Cargas de imágenes durante el desarrollo
+## Campos de imagen
 
-Las cargas de imágenes están habilitadas por el servidor de desarrollo de FrameKit para los campos de imagen. El control de carga envía `POST /framekit/assets`, un endpoint exclusivo de ese servidor y disponible únicamente mientras `pnpm framekit dev` está en ejecución o mientras se ejecuta su equivalente `pnpm dev` del proyecto generado. No está disponible desde un comando arbitrario `pnpm dev` o `next dev` que no ejecute FrameKit. El editor no muestra el control de carga en producción. Selecciona un archivo PNG, JPEG, WebP o GIF desde un campo de imagen.
+Un campo de imagen muestra una vista previa de la imagen actual y su **Origen**: Sesión, Contenido de la variante, Archivo de la variante, Valor por defecto, Archivo por defecto o Sin imagen. Cuando la imagen procede de un archivo o del código, Studio también muestra su ubicación, como `assets/hero.en.webp`, `content.en.hero` o `fields.hero.defaultValue`. Los orígenes siguen el [orden de resolución](/es/users/concepts/templates/assets#orden-de-resolución) de las imágenes.
 
-El scope del campo determina el destino: un campo `variant` usa el directorio de la variante seleccionada, mientras que un campo `common` usa `assets/common`. El servidor de desarrollo valida la imagen, acepta archivos de hasta 8 MB, reemplaza el asset correspondiente del campo, regenera el manifiesto y vuelve a cargar Studio. Las cargas requieren una solicitud del mismo origen; el modo abierto no necesita sesión, mientras que el modo autenticado requiere una sesión válida de Studio del mismo origen. Consulta [usar recursos de imagen](/es/users/guides/use-image-assets) para conocer el layout de origen y las reglas de scope.
+El control ofrece estas acciones:
+
+- **Subir** con el botón o arrastrando y soltando un archivo PNG, JPEG, WebP o GIF de hasta 8 MB;
+- **URL** para usar la URL de una imagen;
+- **Quitar** para establecer un valor vacío explícito en la sesión;
+- **Restablecer** para descartar la edición de la sesión y volver al valor de la plantilla.
+
+Una carga es una imagen de sesión: se queda solo en este navegador, guardada junto con las demás ediciones del editor en el almacenamiento local. Si el almacenamiento del navegador está lleno, los datos de la imagen se conservan solo en memoria. La exportación PNG usa la imagen de la sesión. Durante el desarrollo, una imagen de sesión muestra además **Guardar en el template**:
+
+- **Variante** escribe `assets/<key>.<variant>.<ext>` para la variante seleccionada.
+- **Por defecto** escribe `assets/<key>.<ext>` para todas las variantes.
+
+Los destinos de archivo solo existen durante el desarrollo, mediante el endpoint `POST /framekit/assets` del servidor de desarrollo de FrameKit. Solo está disponible mientras `pnpm framekit dev` está en ejecución o mientras se ejecuta su equivalente `pnpm dev` del proyecto generado, no desde un comando arbitrario `pnpm dev` o `next dev` que no ejecute FrameKit. El servidor de desarrollo valida la imagen, reemplaza cualquier archivo del mismo hueco (incluidos los archivos de la estructura obsoleta `assets/common/` o `assets/<variant>/`), regenera el manifiesto y vuelve a cargar Studio, que confirma el guardado con una notificación. Un destino de archivo se desactiva con la nota "*origen* tiene prioridad" cuando un valor en el código, como `content.en.hero`, seguiría ganando en la variante seleccionada. Las cargas requieren una solicitud del mismo origen; el modo abierto no necesita sesión, mientras que el modo autenticado requiere una sesión válida de Studio del mismo origen. Consulta [usar recursos de imagen](/es/users/guides/use-image-assets) para conocer la estructura de archivos.
 
 ## Salida PNG respaldada por servidor
 

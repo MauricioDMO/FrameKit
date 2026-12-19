@@ -2,7 +2,7 @@
 title: Migración al contrato actual
 description: Lista de comprobación para actualizar plantillas, salida generada, persistencia, acceso y exportación del lado del servidor al contrato actual de FrameKit.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 Usa esta lista de comprobación para un proyecto existente. Describe el contrato implementado por el paquete y la plantilla generada actuales; no selecciona una versión de lanzamiento.
@@ -12,7 +12,7 @@ Usa esta lista de comprobación para un proyecto existente. Describe el contrato
 - Actualiza cada plantilla a la definición canónica con `meta`, `width` y `height` enteros positivos, `fields`, `content`, `variants` y `render`.
 - Asegúrate de que `meta.title` no esté vacío. Los metadatos opcionales se limitan a `description`, `marketingDescription` y `tags`.
 - Haz que `variants.default` nombre una entrada de contenido. Mantén `variants.labels` como opcional y con claves correspondientes a entradas de contenido existentes.
-- Mantén las entradas de contenido como registros de valores de campos. El `variant` seleccionado y los `data` resueltos se pasan a `render` junto con `assets`, `width` y `height`.
+- Mantén las entradas de contenido como registros de valores de campos. El `variant` seleccionado y los `data` resueltos se pasan a `render` junto con `assets`, `width` y `height`. `assets` está obsoleto; lee las imágenes desde `data`.
 
 ```tsx
 import { defineTemplate, field } from '@mauriciodmo/framekit'
@@ -39,6 +39,17 @@ export default defineTemplate({
 - Después de cambiar las definiciones o el contenido, vuelve a generar el registro del proyecto y valida cada variante de contenido antes de compilar.
 
 Consulta [campos de plantilla](/es/users/concepts/templates/fields) y [contenido y variantes](/es/users/concepts/templates/content-and-variants) para conocer las reglas actuales de campos y resolución.
+
+## Campos de imagen y recursos
+
+- Coloca las imágenes de plantilla directamente en `assets/`: `<key>.<ext>` para todas las variantes y `<key>.<variant>.<ext>` para una variante. Ejecuta `framekit migrate-assets` para mover los archivos de la estructura obsoleta `assets/common/` y `assets/<variant>/`.
+- Elimina `scope` y `placeholder` de `field.image`.
+- Lee cada imagen desde `data.<key>` en lugar de la prop de renderizado `assets`.
+- Ten en cuenta que los valores del código ganan sobre los archivos: edición, `content[variant][key]`, archivo de variante, `defaultValue`, archivo predeterminado. Resuelve cada advertencia de conflicto de `framekit check`.
+- Haz referencia a otros archivos de la plantilla desde `defaultValue` o `content` con `./assets/<file>`; el archivo debe existir.
+- Haz que `framekit check` pase sin errores de recursos ni advertencias de obsolescencia.
+
+Consulta [recursos de plantilla](/es/users/concepts/templates/assets) y la [guía de migración de 1.1 a 2.0](/es/users/migrations/v11-to-v20).
 
 ## Registro generado
 

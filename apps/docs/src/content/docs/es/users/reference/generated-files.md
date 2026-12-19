@@ -26,20 +26,26 @@ El registro generado es una superficie de integración para el proyecto generado
 
 ## Recursos de plantilla copiados
 
-La generación elimina y vuelve a crear `public/framekit/templates/`, y después copia en ella los archivos descubiertos en los directorios locales de recursos de las plantillas. Los recursos se descubren a partir de archivos directos en `src/templates/<slug>/assets/common/` y `assets/<variant>`; el manifiesto generado asigna esos archivos a URL como las siguientes:
+La generación elimina y vuelve a crear `public/framekit/templates/`, y después copia en ella los archivos descubiertos en los directorios locales de recursos de las plantillas. Los recursos se descubren a partir de archivos de imagen directos en `src/templates/<slug>/assets/` y se copian en `public/framekit/templates/<slug>/<file>`. El manifiesto generado asigna los archivos `assets/<key>.<ext>` en `common`, los archivos `assets/<key>.<variant>.<ext>` en `variants` y cada archivo por su ruta relativa a la plantilla en `files`:
 
 ```ts
 {
   common: {
-    logo: '/framekit/templates/social-card/common/logo.svg'
+    logo: '/framekit/templates/social-card/logo.svg'
   },
   variants: {
     moon: {
-      hero: '/framekit/templates/social-card/moon/hero.webp'
+      hero: '/framekit/templates/social-card/hero.moon.webp'
     }
+  },
+  files: {
+    'assets/logo.svg': '/framekit/templates/social-card/logo.svg',
+    'assets/hero.moon.webp': '/framekit/templates/social-card/hero.moon.webp'
   }
 }
 ```
+
+Los archivos de la estructura obsoleta `assets/common/` y `assets/<variant>/` se siguen copiando con su carpeta, por ejemplo `/framekit/templates/social-card/common/logo.svg`, hasta que ejecutes `framekit migrate-assets`.
 
 Los archivos públicos que están fuera de esos directorios de recursos de plantilla no se añaden al manifiesto. Siguen siendo archivos de la aplicación y se pueden referenciar con una URL raíz-relativa compatible como `/assets/logos/brand.svg`. Consulta [recursos de plantilla](/es/users/concepts/templates/assets) para conocer las reglas de descubrimiento y nomenclatura.
 

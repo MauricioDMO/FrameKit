@@ -97,14 +97,14 @@ Color fields are required by default. Set `required: false` to allow an empty st
 
 ## Image
 
-`field.image` accepts the string-field options plus `scope: 'common' | 'variant'`. The default scope is `variant`.
+`field.image` accepts `label`, optional `defaultValue`, and optional `required`. It does not accept `placeholder`. The value is a string: a template file such as `./assets/logo.svg`, a root-relative public path such as `/assets/logo.svg`, or a URL.
 
 ```tsx
 hero: field.image({ label: 'Hero image' }),
-background: field.image({ label: 'Background', scope: 'common' })
+logo: field.image({ label: 'Logo', defaultValue: './assets/logo.svg' })
 ```
 
-A variant-scoped image looks for the selected variant's asset first and then a common asset. A common-scoped image uses the common asset. Without a matching asset, the field follows the normal string-value resolution order. See [use image assets](/en/users/guides/use-image-assets).
+Image values follow the normal resolution order. A file in the template's `assets` directory is equivalent to a value in code: `assets/hero.<variant>.<ext>` behaves like `content.<variant>.hero`, and `assets/hero.<ext>` behaves like `defaultValue`. When both exist, the code value wins. The `scope` option is deprecated. See [template assets](/en/users/concepts/templates/assets) and [use image assets](/en/users/guides/use-image-assets).
 
 ## Requiredness and validation
 

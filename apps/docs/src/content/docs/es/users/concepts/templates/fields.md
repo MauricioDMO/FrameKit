@@ -97,14 +97,14 @@ Los campos color son obligatorios de forma predeterminada. Establece `required: 
 
 ## Imagen
 
-`field.image` acepta las opciones de los campos de cadena además de `scope: 'common' | 'variant'`. El ámbito predeterminado es `variant`.
+`field.image` acepta `label`, `defaultValue` opcional y `required` opcional. No acepta `placeholder`. El valor es una cadena: un archivo de la plantilla como `./assets/logo.svg`, una ruta pública relativa a la raíz como `/assets/logo.svg` o una URL.
 
 ```tsx
 hero: field.image({ label: 'Hero image' }),
-background: field.image({ label: 'Background', scope: 'common' })
+logo: field.image({ label: 'Logo', defaultValue: './assets/logo.svg' })
 ```
 
-Una imagen con ámbito de variante busca primero el recurso de la variante seleccionada y después un recurso común. Una imagen con ámbito común usa el recurso común. Si no hay un recurso coincidente, el campo sigue el orden normal de resolución de valores de cadena. Consulta [usar recursos de imagen](/es/users/guides/use-image-assets).
+Los valores de imagen siguen el orden normal de resolución. Un archivo del directorio `assets` de la plantilla equivale a un valor en el código: `assets/hero.<variant>.<ext>` se comporta como `content.<variant>.hero`, y `assets/hero.<ext>` se comporta como `defaultValue`. Cuando existen ambos, gana el valor del código. La opción `scope` está obsoleta. Consulta [recursos de plantilla](/es/users/concepts/templates/assets) y [usar recursos de imagen](/es/users/guides/use-image-assets).
 
 ## Obligatoriedad y validación
 

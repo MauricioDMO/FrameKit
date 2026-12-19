@@ -17,8 +17,13 @@ El descubrimiento se basa en el sistema de archivos:
   contiene `template.tsx`.
 - `findBrandComponents` recorre `src/brand/` y registra un directorio de
   componentes con `component.tsx`, `preview.tsx` y `README.md`.
-- `findTemplateAssets` lee los archivos de imagen compatibles de `assets/common/`
-  y de los directorios de variantes de cada plantilla.
+- `findTemplateAssets` lee los archivos de imagen compatibles ubicados
+  directamente en el directorio `assets/` de cada plantilla, interpreta los
+  nombres `<key>.<ext>` y `<key>.<variant>.<ext>`, y sigue leyendo las carpetas
+  obsoletas `assets/common/` y `assets/<variant>/`, que marca como heredadas.
+  `framekit check` pasa los archivos descubiertos a `diagnoseTemplateAssets`
+  para obtener errores y advertencias de recursos, y `framekit migrate-assets`
+  renombra los archivos heredados a la estructura plana.
 
 El módulo de codegen escribe el registro y los clientes generados en una sola
 operación. Valida los resúmenes ejecutando módulos de plantilla en un directorio
@@ -34,7 +39,10 @@ actual. Hace lo siguiente:
 1. genera el registro antes de iniciar Next.js con Turbopack;
 2. añade un pequeño servidor HTTP de Node delante del gestor de solicitudes de Next;
 3. gestiona la ruta de carga de desarrollo `/framekit/assets` con una sesión válida
-   del mismo origen; y
+   del mismo origen. La solicitud indica un `target`: `variant` escribe
+   `assets/<key>.<variant>.<ext>` y `default` escribe `assets/<key>.<ext>`, y se
+   reemplaza cualquier archivo del mismo hueco, incluidos los de la estructura
+   obsoleta; y
 4. observa `src/templates` y `src/brand` y programa una regeneración cuando cambian
    archivos o directorios.
 
@@ -49,10 +57,11 @@ El binario `framekit` usa `process.cwd()` como raíz del proyecto y admite:
 | Comando | Responsabilidad |
 | --- | --- |
 | `framekit generate` | Descubrir el código fuente y escribir registros, clientes y assets copiados. |
-| `framekit check` | Generar y validar cada definición y cada variante de contenido resuelta. |
+| `framekit check` | Generar y validar cada definición y cada variante de contenido resuelta, e informar diagnósticos de recursos de imagen. |
 | `framekit dev` | Generar, observar el código fuente y ejecutar el servidor de desarrollo. |
 | `framekit build` | Comprobar, ejecutar `next build` y preparar la salida standalone y los assets necesarios. |
 | `framekit start` | Ejecutar el servidor standalone existente sin generar. |
+| `framekit migrate-assets` | Mover los archivos obsoletos de `assets/common/` y `assets/<variant>/` a la estructura plana. |
 | `framekit browser install [--with-deps]` | Instalar el shell headless de Chromium usado para el renderizado del lado del servidor. |
 
 La [referencia de la CLI](/es/users/reference/cli/framekit) documenta el

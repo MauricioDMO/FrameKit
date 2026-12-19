@@ -19,7 +19,7 @@ flowchart LR
   discovery --> registry["src/generated/framekit/templates.ts"]
   brandDiscovery --> brands["src/generated/framekit/brands.ts"]
   summaries --> registry
-  assetSource["template assets/common and assets/variant"] --> assetSync["remove and copy current assets"]
+  assetSource["template assets/ files (and deprecated common/ and variant/ folders)"] --> assetSync["remove and copy current assets"]
   assetSync --> publicAssets["public/framekit/templates/**"]
   registry --> studioClient["src/generated/framekit/studio-client.tsx"]
   registry --> renderClient["src/generated/framekit/render-client.tsx"]
@@ -40,7 +40,9 @@ flowchart LR
    and the generated Studio and render client bindings.
 4. It discovers image assets, removes the previous
    `public/framekit/templates/` tree, copies the current files, and records the
-   generated asset URLs in each registry entry.
+   generated asset URLs in each registry entry: `common` for `<key>.<ext>`
+   files, `variants` for `<key>.<variant>.<ext>` files, and `files` for every
+   template-relative path such as `assets/hero.en.webp`.
 
 Brand directories with a `component.tsx` are registered when they also provide
 `preview.tsx` and a descriptive `README.md`. The generated brand module keeps

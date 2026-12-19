@@ -49,6 +49,10 @@ Use the sidebar to choose:
 
 Select a template or brand entry to open its slug route. Templates open the editor. Brand entries open a preview and description, not editable template controls.
 
+To jump to a template without browsing the tree, press `Ctrl+K` (`⌘K` on macOS) or choose **Search templates** in the sidebar. Type part of the template title or folder, move with the arrow keys, and press `Enter` to open it.
+
+Above the template tree, **Recent** lists the last three templates you opened in this browser, and **Pinned** keeps the templates you pin. Pin or unpin a template with the pin button to the right of its name in the tree, or next to a recent or pinned entry. `Ctrl+Alt+P` (`⌘⌥P` on macOS) pins or unpins the open template, and the highlighted result in the search. Both lists are stored only in this browser's `localStorage`.
+
 If an entry is missing after changing source files, run:
 
 ```bash
@@ -87,26 +91,28 @@ Studio keeps the selected variant and edits for each template in browser-local s
 
 Click the reset icon beside the variant selector to remove edits for the active variant. Reset does not change the selected variant or remove edits from other variants. It also does not modify `template.tsx`.
 
-## 6. Upload an image during development
+## 6. Change an image
 
-Start the FrameKit development server and open a template with an image field:
+An image field shows a preview and its **Source**, such as Variant file with `assets/hero.en.webp` or Variant content with `content.en.hero`. Change the image with **Upload** (the button, or drag and drop a PNG, JPEG, WebP, or GIF up to 8 MB) or **URL**. **Remove** sets an explicit empty value, and **Restore** drops your session edit.
+
+An uploaded image first stays only in this browser, with your other edits, and is used for PNG export. In development, Studio then offers **Save to the template**; a toast confirms the save after Studio reloads:
+
+- **Variant** writes `assets/<key>.<variant>.<ext>` for the selected variant.
+- **Default** writes `assets/<key>.<ext>` for every variant.
+
+To write files, start the FrameKit development server:
 
 ```bash
 pnpm framekit dev
 ```
 
-In a generated project, `pnpm dev` is equivalent because its `dev` script runs `framekit dev`. The FrameKit development server handles uploads through `POST /framekit/assets`; that endpoint is available only while `pnpm framekit dev` or this generated-project equivalent is running. Do not assume that an arbitrary `pnpm dev` command or a plain `next dev` provides it. The upload control is shown for image fields only in development. Select a PNG, JPEG, WebP, or GIF up to 8 MB.
+In a generated project, `pnpm dev` is equivalent because its `dev` script runs `framekit dev`. The FrameKit development server handles file uploads through `POST /framekit/assets`; that endpoint is available only while `pnpm framekit dev` or this generated-project equivalent is running. Do not assume that an arbitrary `pnpm dev` command or a plain `next dev` provides it.
 
-The field's scope controls where the asset is written:
-
-- `variant` replaces the asset for the selected variant;
-- `common` replaces the shared asset in `assets/common`.
-
-Studio writes the source asset, regenerates the manifest, and reloads the page.
-Uploads always require a same-origin request. In open mode that is the only
+Studio replaces any file for the same slot, regenerates the manifest, and reloads the page. If a code value such as `content.en.hero` would still win in the selected variant, the file destination is disabled and says that source takes precedence; remove that value from `template.tsx` first.
+File uploads always require a same-origin request. In open mode that is the only
 requirement; with `FRAMEKIT_AUTH_ENABLED=true`, an active same-origin Studio
-session is also required. Production Studio does not expose this upload control.
-See [use image assets](/en/users/guides/use-image-assets) before changing asset layout or field scope.
+session is also required.
+See [use image assets](/en/users/guides/use-image-assets) before changing the asset layout.
 
 ## 7. Download or copy a PNG
 
