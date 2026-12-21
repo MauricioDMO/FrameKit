@@ -94,10 +94,11 @@ describe('ImageField', () => {
     expect(screen.getByText(labels.imageSelect)).toBeTruthy()
   })
 
-  it('applies a trimmed URL, removes a template value, and restores a session edit', () => {
+  it('applies a trimmed URL, removes an optional template value, and restores a session edit', () => {
+    const optionalField = { ...field, required: false }
     const onChange = vi.fn()
     const onReset = vi.fn()
-    const { rerender } = render(<ImageField field={field} value="" onChange={onChange} image={controls({ onReset })} />)
+    const { rerender } = render(<ImageField field={optionalField} value="" onChange={onChange} image={controls({ onReset })} />)
 
     expect((screen.getByRole('button', { name: labels.imageRemove }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: labels.imageUrl }))
@@ -105,11 +106,14 @@ describe('ImageField', () => {
     fireEvent.click(screen.getByRole('button', { name: labels.imageUrlApply }))
     expect(onChange).toHaveBeenLastCalledWith('https://example.com/logo.png')
 
-    rerender(<ImageField field={field} value="/logo.png" onChange={onChange} image={controls({ onReset, source: { value: '/logo.png', source: 'content' } })} />)
+    rerender(<ImageField field={optionalField} value="/logo.png" onChange={onChange} image={controls({ onReset, source: { value: '/logo.png', source: 'content' } })} />)
     fireEvent.click(screen.getByRole('button', { name: labels.imageRemove }))
     expect(onChange).toHaveBeenLastCalledWith('')
 
-    rerender(<ImageField field={field} value="/edited.png" onChange={onChange} image={controls({ onReset, source: { value: '/edited.png', source: 'edit' } })} />)
+    rerender(<ImageField field={field} value="/logo.png" onChange={onChange} image={controls({ onReset, source: { value: '/logo.png', source: 'content' } })} />)
+    expect(screen.queryByRole('button', { name: labels.imageRemove })).toBeNull()
+
+    rerender(<ImageField field={optionalField} value="/edited.png" onChange={onChange} image={controls({ onReset, source: { value: '/edited.png', source: 'edit' } })} />)
     expect(screen.queryByRole('button', { name: labels.imageRemove })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: labels.imageRestore }))
     expect(onReset).toHaveBeenCalledOnce()

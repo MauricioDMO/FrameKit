@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- Studio no longer offers "Remove" on required image fields, so the preview
+  never renders a required image with an empty `src`. Optional image fields
+  (`required: false`) can still be removed; guard them in the template with
+  `{data.image && <img src={data.image} />}`.
+
 ## 2.0.0
 
 This release also includes `@mauriciodmo/create-framekit` 2.0.0.

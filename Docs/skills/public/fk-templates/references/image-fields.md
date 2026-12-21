@@ -73,7 +73,7 @@ The `assets` render prop is deprecated. Generated copies live under `public/fram
 
 ## Studio Uploads
 
-The image control shows the preview and its source (session, variant content, variant file, default value, default file, or none) with the file path or code location. Users can upload (button or drag and drop), paste a URL, remove the image, or restore the resolved value. An upload is a session image: stored in the browser with the other editor edits and used for export, including in production. In development, a session image also shows "Save to the template":
+The image control shows the preview and its source (session, variant content, variant file, default value, default file, or none) with the file path or code location. Users can upload (button or drag and drop), paste a URL, remove the image (only when the field sets `required: false`), or restore the resolved value. An upload is a session image: stored in the browser with the other editor edits and used for export, including in production. In development, a session image also shows "Save to the template":
 
 - **Variant**: writes `assets/<key>.<variant>.<ext>` (development only).
 - **Default**: writes `assets/<key>.<ext>` (development only).

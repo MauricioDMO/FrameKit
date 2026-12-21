@@ -129,7 +129,7 @@ export function ImageField ({ field, value, onChange, error, image }: EditorFiel
               <span>{labels.imageRestore}</span>
             </button>
             )
-          : (
+          : !field.required && (
             <button type="button" className={buttonClass} disabled={imageValue === ''} onClick={() => onChange('')}>
               <IconTrash size={14} aria-hidden="true" />
               <span>{labels.imageRemove}</span>
